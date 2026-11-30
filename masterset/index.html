@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Master Sets — Rastreador</title>
+<link rel="icon" type="image/png" href="icons/icone_app/smartphone.png">
+<link rel="apple-touch-icon" href="icons/icone_app/smartphone.png">
 <style>
 @property --pct{syntax:'<number>';inherits:false;initial-value:0}
 :root{
@@ -22,6 +24,7 @@ button{font-family:inherit}
 .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:11px 18px;background:rgba(15,20,36,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:1.06rem}
 .brand .logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--gold));display:flex;align-items:center;justify-content:center;font-size:1rem;box-shadow:var(--shadow)}
+.brandlogo{width:32px;height:32px;border-radius:9px;object-fit:contain;box-shadow:var(--shadow)}
 .brand b{color:var(--gold)}
 .sp{flex:1}
 .acct{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 12px}
@@ -29,8 +32,22 @@ button{font-family:inherit}
 .acct .avatar{width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);object-fit:cover}
 .acct .out{border:none;background:var(--surface2);color:var(--dim);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:.95rem}
 .acct .out:hover{background:var(--accent);color:#fff}
-.curtog{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 13px;font-size:.8rem;font-weight:800;cursor:pointer;line-height:1}
-.curtog:hover{border-color:var(--gold);color:var(--gold)}
+.curseg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:3px}
+.curseg .cs{border:0;background:transparent;color:var(--dim);font-weight:800;font-size:.78rem;padding:6px 11px;border-radius:99px;cursor:pointer;line-height:1}
+.curseg .cs.on{background:var(--surface2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+.acctwrap{position:relative}
+.acctbtn{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:4px 11px 4px 5px;cursor:pointer;color:var(--text)}
+.acctbtn:hover{border-color:var(--line2)}
+.acctbtn .avatar{width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);object-fit:cover}
+.acctbtn .nm{font-size:.82rem;font-weight:700;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acctbtn .cv{color:var(--dim);font-size:.66rem}
+.acctmenu{position:absolute;right:0;top:calc(100% + 8px);min-width:214px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.5);padding:7px;z-index:40}
+.am-head{display:flex;align-items:center;gap:10px;padding:9px 10px 12px;border-bottom:1px solid var(--line)}
+.am-head .avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--line2)}
+.am-nm{font-weight:800;font-size:.9rem}.am-em{font-size:.73rem;color:var(--dim);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.am-item{display:flex;align-items:center;gap:9px;width:100%;border:0;background:transparent;color:var(--text);font-weight:700;font-size:.85rem;padding:10px;border-radius:9px;cursor:pointer;margin-top:4px;text-align:left}
+.am-item:hover{background:var(--surface2)}.am-item.danger:hover{color:#ff8a9c}
+@media(max-width:560px){.acctbtn .nm{display:none}}
 @media(max-width:560px){.acct .nm{display:none}}
 .btn{border:1px solid var(--line2);background:var(--surface);color:var(--text);border-radius:11px;padding:9px 15px;font-size:.86rem;font-weight:700;cursor:pointer;transition:all .12s}
 .btn:hover{border-color:var(--dim)}
@@ -274,7 +291,7 @@ button{font-family:inherit}
 <body>
 <div id="bgfx"></div>
 <div id="bgart"></div>
-<div class="topbar"><div class="brand"><span class="logo">🗂️</span> Master<b>Sets</b></div><div class="sp"></div><div id="userbox"></div></div>
+<div class="topbar"><div class="brand"><img class="brandlogo" src="icons/icone_app/smartphone.png" alt=""> Master<b>Sets</b></div><div class="sp"></div><div id="userbox"></div></div>
 <div class="wrap"><div id="app"><div class="loading">Carregando…</div></div></div>
 <div class="toast" id="toast"></div>
 <div class="scrollfab" id="scrollfab">
@@ -376,9 +393,17 @@ auth.onAuthStateChanged(async(u)=>{
 });
 function renderUserbox(){
   const b=document.getElementById('userbox');
-  if(user){ b.innerHTML='<button class="curtog" id="curtog" title="Alternar moeda (US$/R$)">'+(currency==='BRL'?'R$':'US$')+'</button><div class="acct"><span class="nm">'+esc((user.displayName||user.email||'').split(' ')[0])+'</span><img class="avatar" src="'+esc(user.photoURL||'')+'" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'"><button class="out" id="logout" title="Sair">⎋</button></div>';
-    document.getElementById('curtog').onclick=()=>setCurrency(currency==='BRL'?'USD':'BRL');
-    document.getElementById('logout').onclick=()=>auth.signOut(); } else b.innerHTML='';
+  if(!user){ b.innerHTML=''; return; }
+  const first=esc((user.displayName||user.email||'').split(' ')[0]);
+  const av='<img class="avatar" src="'+esc(user.photoURL||'')+'" referrerpolicy="no-referrer" alt="" onerror="this.style.visibility=\'hidden\'">';
+  b.innerHTML='<div class="curseg"><button class="cs'+(currency==='USD'?' on':'')+'" data-cur="USD">US$</button><button class="cs'+(currency==='BRL'?' on':'')+'" data-cur="BRL">R$</button></div>'
+    +'<div class="acctwrap"><button class="acctbtn" id="acctbtn">'+av+'<span class="nm">'+first+'</span><span class="cv">▾</span></button>'
+    +'<div class="acctmenu" id="acctmenu" hidden><div class="am-head">'+av+'<div><div class="am-nm">'+esc(user.displayName||first)+'</div><div class="am-em">'+esc(user.email||'')+'</div></div></div>'
+    +'<button class="am-item danger" id="logout">⎋ Sair</button></div></div>';
+  b.querySelectorAll('.cs').forEach(btn=>btn.onclick=()=>setCurrency(btn.dataset.cur));
+  const am=document.getElementById('acctmenu');
+  document.getElementById('acctbtn').onclick=e=>{ e.stopPropagation(); am.hidden=!am.hidden; if(!am.hidden){ const close=()=>{am.hidden=true;document.removeEventListener('click',close);}; setTimeout(()=>document.addEventListener('click',close),0); } };
+  document.getElementById('logout').onclick=()=>auth.signOut();
 }
 function renderLogin(){ app.innerHTML='<div class="login"><div class="big pb">'+pokeballSVG('#ff5a6a')+'</div>'
     +'<h1>Master Sets</h1>'
@@ -410,8 +435,8 @@ async function setOwnedAll(sid,slotsArr){
 let valTimer;
 function syncValue(sid,v){ values[sid]=Math.round(v*100)/100; clearTimeout(valTimer); valTimer=setTimeout(()=>{ try{ ref().set({masterValues:{[sid]:values[sid]}},{merge:true}); }catch(e){} },700); }
 
-async function loadSetsIndex(){ if(SETS.length)return; try{ let a=await(await fetch('sets_index.json?v=27')).json(); const seen={}; SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); byId={}; SETS.forEach(s=>byId[s.id]=s); }catch(e){ SETS=[]; } try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
-async function loadSetData(sid){ if(setDataCache[sid])return setDataCache[sid]; const d=await(await fetch('data/'+sid+'.json?v=17')).json(); setDataCache[sid]=d; return d; }
+async function loadSetsIndex(){ if(SETS.length)return; try{ let a=await(await fetch('sets_index.json?v=28')).json(); const seen={}; SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); byId={}; SETS.forEach(s=>byId[s.id]=s); }catch(e){ SETS=[]; } try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
+async function loadSetData(sid){ if(setDataCache[sid])return setDataCache[sid]; const d=await(await fetch('data/'+sid+'.json?v=18')).json(); setDataCache[sid]=d; return d; }
 
 async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); }
 function go(v){ view=v; render(); window.scrollTo(0,0); }
