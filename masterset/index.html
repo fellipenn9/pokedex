@@ -125,7 +125,7 @@ button{font-family:inherit}
 .sc-emblem{position:absolute;top:13px;left:15px;z-index:2;width:46px;height:46px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.5))}
 .setcard .ach{position:absolute;right:14px;bottom:16px;z-index:3;width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
 .sc-emblem img,.symtile.cust img{width:100%;height:100%;object-fit:contain}
-.ach-hdr{position:absolute;top:-9px;left:-9px;z-index:4;width:34px;height:34px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.6))}
+.ach-hdr{position:absolute;bottom:-7px;right:-7px;z-index:4;width:34px;height:34px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.6))}
 .icongrid{display:flex;flex-wrap:wrap;gap:8px}
 .iconopt{width:54px;height:54px;border:1.5px solid var(--line2);background:var(--surface2);border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:8px}
 .iconopt.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,77,109,.22)}
@@ -439,7 +439,7 @@ function cardScrim(col){ return theme==='light'
 function pokeballSVG(c){ return '<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true"><defs><clipPath id="pbx"><circle cx="24" cy="24" r="21"/></clipPath></defs><g clip-path="url(#pbx)"><rect x="0" y="0" width="48" height="24" fill="'+c+'"/><rect x="0" y="24" width="48" height="24" fill="#f2f4f8"/><rect x="0" y="20.5" width="48" height="7" fill="#11151f"/></g><circle cx="24" cy="24" r="21" fill="none" stroke="#11151f" stroke-width="3"/><circle cx="24" cy="24" r="7" fill="#fff" stroke="#11151f" stroke-width="3"/><circle cx="24" cy="24" r="2.6" fill="#11151f"/></svg>'; }
 function paletteSVG(c){ return '<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true"><path d="M24 6C13 6 5 13 5 23c0 7 5 11 11 11 3 0 4 2 4 4 0 3 2 4 4 4 10 0 19-7 19-18C43 13 35 6 24 6z" fill="'+c+'" stroke="#11151f" stroke-width="2.2"/><circle cx="15" cy="19" r="2.6" fill="#11151f"/><circle cx="24" cy="14" r="2.6" fill="#11151f"/><circle cx="33" cy="19" r="2.6" fill="#11151f"/><circle cx="36" cy="28" r="2.6" fill="#11151f"/></svg>'; }
 function collIcon(s){ return (s&&s.kind==='artist')?paletteSVG(s.color||'#8ea2ff'):pokeballSVG(s.color||'#8ea2ff'); }
-function iconFor(s){ const ov=s&&customMeta[s.id]; if(ov&&ov.icon)return '<img src="icons/'+esc(ov.icon)+'" alt="">'; return collIcon(s); }
+function iconFor(s){ const ov=s&&customMeta[s.id]; const ic=(ov&&ov.icon)||(s&&s.icon); if(ic)return '<img src="icons/'+esc(ic)+'" alt="">'; return collIcon(s); }
 function isPromo(s){ return !!s && !s.custom && /promo/i.test((s.name||'')+' '+(s.namePt||'')+' '+(s.seriesName||'')); }
 // insígnias de conquista por % de conclusão da coleção
 const ACH=[ {min:100,img:'icons/insignias/jogo%20(1).png',label:'Coleção 100% completa! 🏆'},
@@ -516,7 +516,7 @@ async function setOwnedAll(sid,slotsArr){
 let valTimer;
 function syncValue(sid,v){ values[sid]=Math.round(v*100)/100; clearTimeout(valTimer); valTimer=setTimeout(()=>{ try{ ref().set({masterValues:{[sid]:values[sid]}},{merge:true}); }catch(e){} },700); }
 
-async function loadSetsIndex(){ if(STATIC_SETS.length){ rebuildSets(); return; } try{ let a=await(await fetch('sets_index.json?v=38')).json(); const seen={}; STATIC_SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); }catch(e){ STATIC_SETS=[]; } rebuildSets(); try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
+async function loadSetsIndex(){ if(STATIC_SETS.length){ rebuildSets(); return; } try{ let a=await(await fetch('sets_index.json?v=39')).json(); const seen={}; STATIC_SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); }catch(e){ STATIC_SETS=[]; } rebuildSets(); try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
 // coleção criada pelo usuário (self-service) vira uma entrada no índice (buscada ao vivo)
 function userCollEntry(c){ const kindName=c.kind==='artist'?'Artista':c.kind==='type'?'Tipo':'Pokémon';
   return { id:c.id, name:c.name, namePt:c.name, custom:true, userGen:true, kind:c.kind, query:c.query, variations:!!c.variations,
@@ -559,6 +559,7 @@ async function createUserColl(def){ const id='u_'+Date.now().toString(36)+Math.r
   if(!data.rows.length)throw new Error('nenhuma carta encontrada');
   setDataCache[id]=data;
   const rec={id,kind:def.kind,query:def.query,variations:!!def.variations,name:def.name,color:def.color||'',icon:def.icon||'',count:data.rows.length,totalSlots:data.totalSlots,createdAt:Date.now()};
+  // (icon já incluído acima: def.icon escolhido no criador)
   userColls=userColls.concat([rec]); rebuildSets(); await saveUserColls(); return id; }
 async function deleteUserColl(id){ userColls=userColls.filter(c=>c.id!==id); favorites.delete(id); delete owned[id]; delete values[id]; delete setDataCache[id]; rebuildSets();
   try{ await ref().update({userCollections:userColls, ['masterSets.'+id]:firebase.firestore.FieldValue.delete(), masterFavorites:firebase.firestore.FieldValue.arrayRemove(id)}); }catch(e){ await saveUserColls(); } }
@@ -615,25 +616,29 @@ function openEditColl(sid){
 function openBuilder(){
   if(generating){ toast('Aguarde a coleção atual terminar de gerar.'); return; }
   const m=document.createElement('div'); m.className='bmodal on'; document.body.appendChild(m);
-  let kind='pokemon', names=[];
+  let kind='pokemon', names=[], icon='', nameVal='', artVal='', varChk=true;
   function paintChips(){ const c=m.querySelector('#bmchips'); if(!c)return; c.innerHTML=names.length?names.map((n,i)=>'<span class="bm-chip">'+esc(n)+'<button data-i="'+i+'">✕</button></span>').join(''):'<span class="bm-hint">Nenhum Pokémon adicionado ainda.</span>'; c.querySelectorAll('button').forEach(b=>b.onclick=()=>{names.splice(+b.dataset.i,1);paintChips();}); }
   function body(){ if(kind==='pokemon')return '<label>Pokémon (adicione um ou mais)</label><div class="bm-chipin"><input id="bmpk" placeholder="Ex.: Pikachu" autocomplete="off"><button class="btn ghost" id="bmadd">Adicionar</button></div><div class="bm-chips" id="bmchips"></div><div class="bm-hint">A coleção reúne todas as cartas desses Pokémon (inclui formas e ex).</div>';
-    if(kind==='artist')return '<label>Nome do artista</label><input id="bmart" placeholder="Ex.: Mitsuhiro Arita" autocomplete="off"><div class="bm-hint">Todas as cartas creditadas a esse artista.</div>';
+    if(kind==='artist')return '<label>Nome do artista</label><input id="bmart" placeholder="Ex.: Mitsuhiro Arita" autocomplete="off" value="'+esc(artVal)+'"><div class="bm-hint">Todas as cartas creditadas a esse artista.</div>';
     return '<label>Tipo</label><div class="selwrap"><select id="bmtype">'+TYPE_ORDER.map(t=>'<option value="'+t+'">'+(TYPEPT[t]||t)+'</option>').join('')+'</select></div><div class="bm-hint">Todas as cartas desse tipo — pode ser uma coleção bem grande.</div>'; }
+  function iconGrid(){ return '<div class="bm-field"><label>Ícone (opcional)</label><div class="icongrid"><button type="button" class="iconopt'+(!icon?' on':'')+'" data-ic="" title="Padrão">'+pokeballSVG(kind==='artist'?'#6c7bff':kind==='type'?'#38b2ac':'#f2b705')+'</button>'+COLL_ICONS.map(f=>'<button type="button" class="iconopt'+(icon===f?' on':'')+'" data-ic="'+f+'"><img src="icons/'+f+'" alt=""></button>').join('')+'</div></div>'; }
   function draw(){
     m.innerHTML='<div class="bm-box"><div class="bm-head"><h3>Nova coleção personalizada</h3><button class="bm-x" id="bmx">✕</button></div>'
       +'<div class="bm-seg"><button class="bs'+(kind==='pokemon'?' on':'')+'" data-k="pokemon">Pokémon</button><button class="bs'+(kind==='artist'?' on':'')+'" data-k="artist">Artista</button><button class="bs'+(kind==='type'?' on':'')+'" data-k="type">Tipo</button></div>'
       +'<div class="bm-field" id="bmbody">'+body()+'</div>'
-      +'<label class="bm-check"><input type="checkbox" id="bmvar" checked> Considerar variações <small>(normal / holo / reverse). Desmarque para controlar só "tenho / não tenho".</small></label>'
-      +'<div class="bm-field"><label>Nome da coleção</label><input id="bmname" placeholder="(opcional — gerado automaticamente)" autocomplete="off"></div>'
+      +'<label class="bm-check"><input type="checkbox" id="bmvar"'+(varChk?' checked':'')+'> Considerar variações <small>(normal / holo / reverse). Desmarque para controlar só "tenho / não tenho".</small></label>'
+      +'<div class="bm-field"><label>Nome da coleção</label><input id="bmname" placeholder="(opcional — gerado automaticamente)" autocomplete="off" value="'+esc(nameVal)+'"></div>'
+      +iconGrid()
       +'<div class="bm-msg" id="bmmsg"></div>'
       +'<div class="bm-foot"><button class="btn ghost" id="bmcancel">Cancelar</button><button class="btn primary" id="bmcreate">Criar coleção</button></div></div>';
     paintChips(); wire();
   }
+  function stash(){ const n=m.querySelector('#bmname'); if(n)nameVal=n.value; const a=m.querySelector('#bmart'); if(a)artVal=a.value; const v=m.querySelector('#bmvar'); if(v)varChk=v.checked; }
   function wire(){
     m.querySelector('#bmx').onclick=close; m.querySelector('#bmcancel').onclick=close;
     m.onclick=e=>{ if(e.target===m)close(); };
-    m.querySelectorAll('.bs').forEach(b=>b.onclick=()=>{kind=b.dataset.k;draw();});
+    m.querySelectorAll('.bs').forEach(b=>b.onclick=()=>{ stash(); kind=b.dataset.k; draw(); });
+    m.querySelectorAll('.iconopt').forEach(b=>b.onclick=()=>{ icon=b.dataset.ic; m.querySelectorAll('.iconopt').forEach(x=>x.classList.toggle('on',x.dataset.ic===icon)); });
     if(kind==='pokemon'){ const add=()=>{const i=m.querySelector('#bmpk');const v=i.value.trim();if(v){names.push(v);i.value='';paintChips();i.focus();}}; m.querySelector('#bmadd').onclick=add; m.querySelector('#bmpk').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add();}}; }
     m.querySelector('#bmcreate').onclick=create;
   }
@@ -645,7 +650,7 @@ function openBuilder(){
     const color=kind==='artist'?'#6c7bff':kind==='type'?'#38b2ac':'#f2b705';
     close();
     generating=true; errBar(null); genBar(nm); if(view.name==='dash')renderDash();
-    createUserColl({kind,query,variations,name:nm,color}).then(async id=>{
+    createUserColl({kind,query,variations,name:nm,color,icon}).then(async id=>{
       if(!favorites.has(id)){ favorites.add(id); try{ await ref().update({masterFavorites:firebase.firestore.FieldValue.arrayUnion(id)}); }catch(e){} }
       generating=false; genBar(null); toast('✓ Coleção "'+nm+'" pronta!'); if(view.name==='dash'){ dashTab='personalizadas'; renderDash(); }
     }).catch(e=>{ generating=false; genBar(null);
