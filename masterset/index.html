@@ -41,6 +41,10 @@ button{font-family:inherit}
 .login{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:20px}
 .login .big{width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,var(--accent),var(--gold));display:flex;align-items:center;justify-content:center;font-size:2.2rem;box-shadow:var(--shadow)}
 .login h1{font-size:2rem;margin:0}.login p{color:var(--dim);max-width:440px;line-height:1.5;margin:0}
+.login .big.pb{background:var(--surface2);border:1px solid var(--line2);padding:13px}
+.login .big svg{width:100%;height:100%}
+.loginfeat{list-style:none;padding:0;margin:2px 0;display:grid;gap:7px;color:var(--dim);font-size:.92rem;text-align:left}
+.loginhint{font-size:.8rem;color:var(--dim);max-width:420px;opacity:.85;margin-top:2px}
 
 /* ---- value hero (dashboard) ---- */
 .vhero{position:relative;border-radius:22px;padding:22px 22px;margin-bottom:18px;overflow:hidden;
@@ -86,6 +90,9 @@ button{font-family:inherit}
 .dtab.on{background:var(--surface2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
 .dtab.on .n{background:var(--gold);color:#0c1020}
 .dtab.custom.on{box-shadow:inset 0 0 0 1px #8ea2ff}.dtab.custom.on .n{background:linear-gradient(90deg,#8ea2ff,#c89cff)}
+.dtab.promo.on{box-shadow:inset 0 0 0 1px var(--gold)}.dtab.promo.on .n{background:var(--gold);color:#0c1020}
+.symtile.cust{padding:5px;background:var(--surface2)}
+.sc-emblem{position:absolute;top:13px;left:15px;z-index:2;width:46px;height:46px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.5))}
 .grouphd{font-size:.82rem;font-weight:800;color:var(--text);margin:16px 0 9px;padding-bottom:6px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
 .grouphd:first-child{margin-top:4px}.grouphd span{font-size:.7rem;color:var(--dim);background:var(--track);border-radius:99px;padding:1px 8px}
 .empty{color:var(--dim);text-align:center;padding:48px 16px;line-height:1.6;background:var(--surface);border:1px dashed var(--line2);border-radius:16px}
@@ -301,6 +308,7 @@ const VAR={
   pokemonCenterStamp:{lbl:'Carimbo Pokémon Center',short:'Center',cls:'v-stamp',grp:'stamp'},
   leagueStamp:{lbl:'Carimbo Liga',short:'Liga',cls:'v-stamp',grp:'stamp'},
   playPokemonStamp:{lbl:'Carimbo Play!',short:'Play!',cls:'v-stamp',grp:'stamp'},
+  holidayStamp:{lbl:'Carimbo Festas',short:'Festas',cls:'v-stamp',grp:'stamp'},
   asiaChampionship:{lbl:'Asia Championship',short:'Asia Champ',cls:'v-stamp',grp:'stamp'},
   jumbo:{lbl:'Jumbo',short:'Jumbo',cls:'v-jumbo',grp:'jumbo'}
 };
@@ -328,7 +336,12 @@ const POKEBALL=`url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/s
 const BG_DASH=POKEBALL+',radial-gradient(900px 560px at 12% -8%, rgba(55,130,224,.20), transparent 60%),radial-gradient(760px 620px at 100% 12%, rgba(150,90,255,.15), transparent 55%),linear-gradient(180deg,#0b1020,#070b16 78%)';
 const BG_BROWSE=POKEBALL+',radial-gradient(1100px 520px at 50% -14%, rgba(140,160,205,.10), transparent 55%),linear-gradient(180deg,#0b1020,#070b16)';
 function bgSet(col){ col=col||'#4d6bff'; return 'radial-gradient(1050px 720px at 50% -12%,'+hexA(col,.45)+', transparent 60%),radial-gradient(780px 640px at 94% 26%,'+hexA(col,.28)+', transparent 56%),radial-gradient(900px 560px at 6% 116%,'+hexA(col,.20)+', transparent 55%),linear-gradient(180deg,#0b1020,#05070e)'; }
-function symMini(s){ return '<div class="symtile">'+(s&&s.sym64?'<img src="'+s.sym64+'">':'<span class="ph">'+esc((nameOf(s)||'?')[0])+'</span>')+'</div>'; }
+// ícones das coleções personalizadas (sem símbolo de set): pokébola p/ Pokémon, paleta p/ artista
+function pokeballSVG(c){ return '<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true"><defs><clipPath id="pbx"><circle cx="24" cy="24" r="21"/></clipPath></defs><g clip-path="url(#pbx)"><rect x="0" y="0" width="48" height="24" fill="'+c+'"/><rect x="0" y="24" width="48" height="24" fill="#f2f4f8"/><rect x="0" y="20.5" width="48" height="7" fill="#11151f"/></g><circle cx="24" cy="24" r="21" fill="none" stroke="#11151f" stroke-width="3"/><circle cx="24" cy="24" r="7" fill="#fff" stroke="#11151f" stroke-width="3"/><circle cx="24" cy="24" r="2.6" fill="#11151f"/></svg>'; }
+function paletteSVG(c){ return '<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true"><path d="M24 6C13 6 5 13 5 23c0 7 5 11 11 11 3 0 4 2 4 4 0 3 2 4 4 4 10 0 19-7 19-18C43 13 35 6 24 6z" fill="'+c+'" stroke="#11151f" stroke-width="2.2"/><circle cx="15" cy="19" r="2.6" fill="#11151f"/><circle cx="24" cy="14" r="2.6" fill="#11151f"/><circle cx="33" cy="19" r="2.6" fill="#11151f"/><circle cx="36" cy="28" r="2.6" fill="#11151f"/></svg>'; }
+function collIcon(s){ return (s&&s.kind==='artist')?paletteSVG(s.color||'#8ea2ff'):pokeballSVG(s.color||'#8ea2ff'); }
+function isPromo(s){ return !!s && !s.custom && /promo/i.test((s.name||'')+' '+(s.namePt||'')+' '+(s.seriesName||'')); }
+function symMini(s){ if(s&&s.custom) return '<div class="symtile cust">'+collIcon(s)+'</div>'; return '<div class="symtile">'+(s&&s.sym64?'<img src="'+s.sym64+'">':'<span class="ph">'+esc((nameOf(s)||'?')[0])+'</span>')+'</div>'; }
 const lsKey=()=>'ms_'+(user?user.uid:'anon');
 function cacheLocal(){ try{ localStorage.setItem(lsKey(),JSON.stringify({fav:[...favorites],owned:Object.fromEntries(Object.entries(owned).map(([k,v])=>[k,[...v]])),values})); }catch(e){} }
 function loadLocal(){ try{ const d=JSON.parse(localStorage.getItem(lsKey())); if(d){ favorites=new Set(d.fav||[]); owned={}; for(const k in(d.owned||{}))owned[k]=new Set(d.owned[k]); values=d.values||{}; } }catch(e){} }
@@ -355,7 +368,12 @@ function renderUserbox(){
   if(user){ b.innerHTML='<div class="acct"><span class="nm">'+esc((user.displayName||user.email||'').split(' ')[0])+'</span><img class="avatar" src="'+esc(user.photoURL||'')+'" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'"><button class="out" id="logout" title="Sair">⎋</button></div>';
     document.getElementById('logout').onclick=()=>auth.signOut(); } else b.innerHTML='';
 }
-function renderLogin(){ app.innerHTML='<div class="login"><div class="big">🗂️</div><h1>Master Sets</h1><p>Controle suas coleções e variações, veja o valor estimado e sincronize entre PC e celular.</p><button class="btn primary" id="login">Entrar com Google</button></div>';
+function renderLogin(){ app.innerHTML='<div class="login"><div class="big pb">'+pokeballSVG('#ff5a6a')+'</div>'
+    +'<h1>Master Sets</h1>'
+    +'<p>Rastreie suas coleções Pokémon e cada variação (normal, holo, reverse…), veja o valor estimado e sincronize entre o PC e o celular.</p>'
+    +'<ul class="loginfeat"><li>✦ Coleções personalizadas por Pokémon ou artista</li><li>★ Edições e cartas Promo</li><li>☁️ Sua coleção salva na sua conta Google</li></ul>'
+    +'<button class="btn primary" id="login">Entrar com Google</button>'
+    +'<p class="loginhint">Cada pessoa vê a própria coleção. Dica: abra no Chrome/Safari (fora do WhatsApp) para o login funcionar.</p></div>';
   document.getElementById('login').onclick=async()=>{ try{ await auth.signInWithPopup(googleProvider); }catch(e){ toast('Falha no login'); } }; }
 
 function ref(){ return db.collection('users').doc(user.uid); }
@@ -380,8 +398,8 @@ async function setOwnedAll(sid,slotsArr){
 let valTimer;
 function syncValue(sid,v){ values[sid]=Math.round(v*100)/100; clearTimeout(valTimer); valTimer=setTimeout(()=>{ try{ ref().set({masterValues:{[sid]:values[sid]}},{merge:true}); }catch(e){} },700); }
 
-async function loadSetsIndex(){ if(SETS.length)return; try{ let a=await(await fetch('sets_index.json?v=25')).json(); const seen={}; SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); byId={}; SETS.forEach(s=>byId[s.id]=s); }catch(e){ SETS=[]; } try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
-async function loadSetData(sid){ if(setDataCache[sid])return setDataCache[sid]; const d=await(await fetch('data/'+sid+'.json?v=16')).json(); setDataCache[sid]=d; return d; }
+async function loadSetsIndex(){ if(SETS.length)return; try{ let a=await(await fetch('sets_index.json?v=26')).json(); const seen={}; SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); byId={}; SETS.forEach(s=>byId[s.id]=s); }catch(e){ SETS=[]; } try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
+async function loadSetData(sid){ if(setDataCache[sid])return setDataCache[sid]; const d=await(await fetch('data/'+sid+'.json?v=17')).json(); setDataCache[sid]=d; return d; }
 
 async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); }
 function go(v){ view=v; render(); window.scrollTo(0,0); }
@@ -391,19 +409,21 @@ let dashTab='edicoes';
 function renderDash(){
   setBg(BG_DASH); setArt('');
   const favs=SETS.filter(s=>favorites.has(s.id));
-  const edFavs=favs.filter(s=>!s.custom), customFavs=favs.filter(s=>s.custom);
+  const promoFavs=favs.filter(s=>isPromo(s)), edFavs=favs.filter(s=>!s.custom&&!isPromo(s)), customFavs=favs.filter(s=>s.custom);
   if(dashTab==='personalizadas'&&!customFavs.length)dashTab='edicoes';
+  if(dashTab==='promos'&&!promoFavs.length)dashTab='edicoes';
   let grand=0,vars=0,done=0;
   favs.forEach(s=>{ grand+=(values[s.id]||0); const t=s.totalSlots||0,o=(owned[s.id]||new Set()).size; vars+=o; if(t&&o>=t)done++; });
   let html='<div class="vhero"><div class="lbl">Valor estimado da coleção</div><div class="val tnum">'+money(grand)+'<small>USD · mercado</small></div>'
     +'<div class="stats"><div class="stat"><b class="tnum">'+vars+'</b><span>variações</span></div><div class="stat"><b class="tnum">'+favs.length+'</b><span>coleções</span></div><div class="stat"><b class="tnum">'+done+'</b><span>completas</span></div></div></div>';
   html+='<div class="sec-title"><div><h2>Minhas coleções</h2></div><div class="sp"></div><button class="btn primary" id="add">+ Adicionar</button></div>';
   if(!favs.length){ html+='<div class="empty">Você ainda não adicionou coleções.<br>Toque em <b>+ Adicionar</b> para escolher os master sets que quer controlar.</div>'; app.innerHTML=html; document.getElementById('add').onclick=()=>go({name:'browse'}); return; }
-  // abas: Edições (padrão) × Personalizadas
+  // abas: Edições (padrão) × Promos × Personalizadas
   html+='<div class="dtabs"><button class="dtab'+(dashTab==='edicoes'?' on':'')+'" data-tab="edicoes">Edições <span class="n">'+edFavs.length+'</span></button>'
+    +'<button class="dtab promo'+(dashTab==='promos'?' on':'')+'" data-tab="promos">★ Promos <span class="n">'+promoFavs.length+'</span></button>'
     +'<button class="dtab custom'+(dashTab==='personalizadas'?' on':'')+'" data-tab="personalizadas">✦ Personalizadas <span class="n">'+customFavs.length+'</span></button></div>';
-  const list=dashTab==='personalizadas'?customFavs:edFavs;
-  if(!list.length){ html+='<div class="empty">'+(dashTab==='personalizadas'?'Nenhuma coleção personalizada favoritada.<br>Toque em <b>+ Adicionar</b> e use o filtro <b>✦ Personalizadas</b>.':'Nenhuma coleção de edição favoritada ainda.')+'</div>'; }
+  const list=dashTab==='personalizadas'?customFavs:dashTab==='promos'?promoFavs:edFavs;
+  if(!list.length){ html+='<div class="empty">'+(dashTab==='personalizadas'?'Nenhuma coleção personalizada favoritada.<br>Toque em <b>+ Adicionar</b> e use o filtro <b>✦ Personalizadas</b>.':dashTab==='promos'?'Nenhuma coleção de Promos favoritada.<br>Toque em <b>+ Adicionar</b> e use o filtro <b>★ Promos</b>.':'Nenhuma coleção de edição favoritada ainda.')+'</div>'; }
   else{
     html+='<div class="dash-grid">'+list.map(s=>{
       const o=(owned[s.id]||new Set()).size,t=s.totalSlots||0,pct=t?Math.round(o/t*100):0,cmp=t&&o>=t;
@@ -411,6 +431,7 @@ function renderDash(){
       return '<div class="setcard" data-sid="'+s.id+'" data-complete="'+cmp+'" data-custom="'+(!!s.custom)+'">'
         +'<div class="art" style="background-image:url('+(s.sym64||'')+')"></div><div class="scrim" style="background:linear-gradient(150deg,'+hexA(s.color||'#4d6bff',.42)+',rgba(15,20,36,.62) 50%,rgba(10,14,26,.96))"></div>'
         +(s.logo64?'<img class="logo" src="'+s.logo64+'">':'')
+        +(s.custom?'<div class="sc-emblem">'+collIcon(s)+'</div>':'')
         +'<button class="star" data-fav="'+s.id+'" title="Remover">★</button>'
         +'<div class="sc-c"><div class="sc-name">'+esc(nameOf(s))+(s.custom?'<span class="cbadge" title="Coleção personalizada">✦</span>':'')+'</div><div class="sc-meta tnum">'+esc(meta)+'</div>'
         +(s.hasData?('<div class="sc-value tnum">'+money(values[s.id]||0)+' · '+pct+'%</div>'):'<span class="nodata-tag">sem dados</span>')+'</div>'
@@ -433,9 +454,9 @@ function renderBrowse(){
     +'<input class="search" id="q" placeholder="Buscar coleção…">'
     +'<div class="filterbar"><div class="selwrap"><select id="fserie"><option value="">Todas as séries</option>'+seriesList.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select></div>'
     +'<div class="selwrap"><select id="flang"><option value="">EN + JP</option><option value="EN">Só inglês</option><option value="JP">Só japonês</option></select></div>'
-    +'<span class="chip" id="fdata">Com dados</span><span class="chip" id="fcustom">✦ Personalizadas</span><span class="chip" id="ffav">★ Favoritos</span></div><div class="brow-list" id="blist"></div>';
+    +'<span class="chip" id="fdata">Com dados</span><span class="chip" id="fpromo">★ Promos</span><span class="chip" id="fcustom">✦ Personalizadas</span><span class="chip" id="ffav">★ Favoritos</span></div><div class="brow-list" id="blist"></div>';
   document.getElementById('back').onclick=()=>go({name:'dash'});
-  const F={q:'',serie:'',lang:'',data:false,fav:false,custom:false},listEl=document.getElementById('blist');
+  const F={q:'',serie:'',lang:'',data:false,fav:false,custom:false,promo:false},listEl=document.getElementById('blist');
   function paint(){
     let list=SETS.filter(s=>{
       if(F.q){const h=(nameOf(s)+' '+s.name+' '+(s.seriesName||'')).toLowerCase(); if(!h.includes(F.q))return false;}
@@ -443,6 +464,7 @@ function renderBrowse(){
       if(F.lang&&s.category!==F.lang)return false;
       if(F.data&&!s.hasData)return false;
       if(F.custom&&!s.custom)return false;
+      if(F.promo&&!isPromo(s))return false;
       if(F.fav&&!favorites.has(s.id))return false; return true;
     });
     list.sort((a,b)=>(b.hasData?1:0)-(a.hasData?1:0)||String(b.releaseDate).localeCompare(String(a.releaseDate)));
@@ -457,6 +479,7 @@ function renderBrowse(){
   document.getElementById('fserie').addEventListener('change',e=>{F.serie=e.target.value;paint();});
   document.getElementById('flang').addEventListener('change',e=>{F.lang=e.target.value;paint();});
   document.getElementById('fdata').onclick=e=>{F.data=!F.data;e.target.classList.toggle('on',F.data);paint();};
+  document.getElementById('fpromo').onclick=e=>{F.promo=!F.promo;e.target.classList.toggle('on',F.promo);paint();};
   document.getElementById('fcustom').onclick=e=>{F.custom=!F.custom;e.target.classList.toggle('on',F.custom);paint();};
   document.getElementById('ffav').onclick=e=>{F.fav=!F.fav;e.target.classList.toggle('on',F.fav);paint();};
   paint();
