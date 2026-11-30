@@ -125,8 +125,7 @@ button{font-family:inherit}
 .sc-emblem{position:absolute;top:13px;left:15px;z-index:2;width:46px;height:46px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.5))}
 .setcard .ach{position:absolute;right:14px;bottom:16px;z-index:3;width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
 .sc-emblem img,.symtile.cust img{width:100%;height:100%;object-fit:contain}
-.ach-hdr{position:absolute;right:122px;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
-@media(max-width:620px){.ach-hdr{display:none!important}}
+.ach-hdr{position:absolute;top:-9px;left:-9px;z-index:4;width:34px;height:34px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.6))}
 .icongrid{display:flex;flex-wrap:wrap;gap:8px}
 .iconopt{width:54px;height:54px;border:1.5px solid var(--line2);background:var(--surface2);border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:8px}
 .iconopt.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,77,109,.22)}
@@ -517,7 +516,7 @@ async function setOwnedAll(sid,slotsArr){
 let valTimer;
 function syncValue(sid,v){ values[sid]=Math.round(v*100)/100; clearTimeout(valTimer); valTimer=setTimeout(()=>{ try{ ref().set({masterValues:{[sid]:values[sid]}},{merge:true}); }catch(e){} },700); }
 
-async function loadSetsIndex(){ if(STATIC_SETS.length){ rebuildSets(); return; } try{ let a=await(await fetch('sets_index.json?v=37')).json(); const seen={}; STATIC_SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); }catch(e){ STATIC_SETS=[]; } rebuildSets(); try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
+async function loadSetsIndex(){ if(STATIC_SETS.length){ rebuildSets(); return; } try{ let a=await(await fetch('sets_index.json?v=38')).json(); const seen={}; STATIC_SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); }catch(e){ STATIC_SETS=[]; } rebuildSets(); try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
 // coleção criada pelo usuário (self-service) vira uma entrada no índice (buscada ao vivo)
 function userCollEntry(c){ const kindName=c.kind==='artist'?'Artista':c.kind==='type'?'Tipo':'Pokémon';
   return { id:c.id, name:c.name, namePt:c.name, custom:true, userGen:true, kind:c.kind, query:c.query, variations:!!c.variations,
@@ -784,8 +783,8 @@ async function renderSet(sid){
     +'<div class="sh-meta tnum">'+esc([meta.seriesName,fdate(meta.releaseDate),(meta.total||data.rows.length)+' cartas'].filter(Boolean).join(' · '))+' · valor <b id="ov" style="color:var(--gold)">$0</b> / '+money(data.fullValue||0)+'</div>'
     +'<div class="bars"><div class="brow cpl"><span class="t">Completo</span><span class="bk"><i id="bcpl"></i></span><span id="pcpl">0%</span></div>'
     +'<div class="brow mst"><span class="t">Master</span><span class="bk"><i id="bmst"></i></span><span id="pmst">0%</span></div></div></div>'
-    +'<div class="ring" id="ring"><b id="pct">0%</b></div>'
-    +'<button class="star" data-fav="'+sid+'">'+(favorites.has(sid)?'★':'☆')+'</button>'+(meta.custom?'<button class="sh-edit" id="shedit" title="Editar coleção">⋯</button>':'')+'<img id="achhdr" class="ach-hdr" alt="" style="display:none">'+'</div>'
+    +'<div class="ring" id="ring"><b id="pct">0%</b><img id="achhdr" class="ach-hdr" alt="" style="display:none"></div>'
+    +'<button class="star" data-fav="'+sid+'">'+(favorites.has(sid)?'★':'☆')+'</button>'+(meta.custom?'<button class="sh-edit" id="shedit" title="Editar coleção">⋯</button>':'')+'</div>'
     +'<div class="toolbar"><input type="search" id="q" class="tb-search" placeholder="🔍 Buscar carta…">'
     +'<div class="tb-left">'
     +'<div class="msel" id="mrar"><button class="msel-btn" type="button" id="mrarb">Raridade</button><div class="msel-menu" id="mrarm">'+rarMenu+'</div></div>'
