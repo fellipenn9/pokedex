@@ -29,6 +29,8 @@ button{font-family:inherit}
 .acct .avatar{width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);object-fit:cover}
 .acct .out{border:none;background:var(--surface2);color:var(--dim);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:.95rem}
 .acct .out:hover{background:var(--accent);color:#fff}
+.curtog{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 13px;font-size:.8rem;font-weight:800;cursor:pointer;line-height:1}
+.curtog:hover{border-color:var(--gold);color:var(--gold)}
 @media(max-width:560px){.acct .nm{display:none}}
 .btn{border:1px solid var(--line2);background:var(--surface);color:var(--text);border-radius:11px;padding:9px 15px;font-size:.86rem;font-weight:700;cursor:pointer;transition:all .12s}
 .btn:hover{border-color:var(--dim)}
@@ -139,9 +141,13 @@ button{font-family:inherit}
 @keyframes aura{0%{box-shadow:0 0 0 0 rgba(255,206,69,.55)}100%{box-shadow:0 0 0 26px rgba(255,206,69,0)}}
 @media(max-width:560px){.sethead .ring{width:74px;height:74px}.sethead .ring::before{width:56px;height:56px}.sethead .logo{height:40px}}
 
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.toolbar input,.toolbar select{padding:10px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--text);font-size:.85rem}
-.toolbar input{flex:1;min-width:150px}.toolbar input:focus,.toolbar select:focus{outline:none;border-color:var(--accent)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:15px}
+.toolbar select{padding:10px 30px 10px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface2);color:var(--text);font-size:.85rem}
+.toolbar .tb-search{flex:1 1 100%;padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:var(--board);color:var(--text);font-size:.9rem}
+.toolbar .tb-search:focus,.toolbar select:focus{outline:none;border-color:var(--accent)}
+.tb-left,.tb-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tb-left{flex:1 1 auto}.tb-right{margin-left:auto}
+@media(max-width:600px){.tb-right{margin-left:0;width:100%}.toolbar .vtoggle{flex:1}}
 .vtoggle{display:inline-flex;padding:4px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--hair)}
 .vtoggle button{padding:8px 13px;border:0;background:transparent;color:var(--dim);font-weight:700;font-size:.82rem;border-radius:9px;cursor:pointer}
 .vtoggle button[aria-pressed="true"]{color:#fff;background:color-mix(in srgb,var(--accent) 24%,transparent)}
@@ -327,7 +333,12 @@ const app=document.getElementById('app'), toastEl=document.getElementById('toast
 function toast(m){ toastEl.textContent=m; toastEl.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>toastEl.classList.remove('on'),1900); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function nameOf(s){ return s?(s.namePt||s.name):''; }
-function money(n){ n=n||0; return n>=1000?'$'+(n/1000).toFixed(2)+'k':'$'+n.toFixed(2); }
+let currency=(function(){try{return localStorage.getItem('ms_cur')||'USD';}catch(e){return 'USD';}})();
+let USD_BRL=5.54; // cotação aproximada; atualizada ao abrir se a rede permitir
+function money(n){ n=n||0; if(currency==='BRL'){ const v=n*USD_BRL; return v>=1000?'R$ '+(v/1000).toFixed(1).replace('.',',')+'k':'R$ '+v.toFixed(2).replace('.',','); } return n>=1000?'$'+(n/1000).toFixed(2)+'k':'$'+n.toFixed(2); }
+function setCurrency(c){ currency=c; try{localStorage.setItem('ms_cur',c);}catch(e){} renderUserbox(); render(); }
+// cotação viva (pode ser bloqueada pela rede → mantém o fallback)
+(async function(){ try{ const r=await fetch('https://open.er-api.com/v6/latest/USD'); const j=await r.json(); const rate=j&&j.rates&&j.rates.BRL; if(rate){ USD_BRL=rate; if(currency==='BRL'&&typeof render==='function')render(); } }catch(e){} })();
 function fdate(iso){ const m=String(iso||'').match(/^(\d{4})-(\d{2})/); return m?MES[+m[2]-1]+'/'+m[1]:''; }
 function hexA(h,a){ h=h||'#4d6bff'; if(h[0]!=='#'||h.length<7)return 'rgba(77,107,255,'+a+')'; const n=parseInt(h.slice(1,7),16); return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')'; }
 function setBg(css){ const b=document.getElementById('bgfx'); if(b)b.style.background=css; }
@@ -365,7 +376,8 @@ auth.onAuthStateChanged(async(u)=>{
 });
 function renderUserbox(){
   const b=document.getElementById('userbox');
-  if(user){ b.innerHTML='<div class="acct"><span class="nm">'+esc((user.displayName||user.email||'').split(' ')[0])+'</span><img class="avatar" src="'+esc(user.photoURL||'')+'" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'"><button class="out" id="logout" title="Sair">⎋</button></div>';
+  if(user){ b.innerHTML='<button class="curtog" id="curtog" title="Alternar moeda (US$/R$)">'+(currency==='BRL'?'R$':'US$')+'</button><div class="acct"><span class="nm">'+esc((user.displayName||user.email||'').split(' ')[0])+'</span><img class="avatar" src="'+esc(user.photoURL||'')+'" referrerpolicy="no-referrer" alt="" onerror="this.style.display=\'none\'"><button class="out" id="logout" title="Sair">⎋</button></div>';
+    document.getElementById('curtog').onclick=()=>setCurrency(currency==='BRL'?'USD':'BRL');
     document.getElementById('logout').onclick=()=>auth.signOut(); } else b.innerHTML='';
 }
 function renderLogin(){ app.innerHTML='<div class="login"><div class="big pb">'+pokeballSVG('#ff5a6a')+'</div>'
@@ -398,7 +410,7 @@ async function setOwnedAll(sid,slotsArr){
 let valTimer;
 function syncValue(sid,v){ values[sid]=Math.round(v*100)/100; clearTimeout(valTimer); valTimer=setTimeout(()=>{ try{ ref().set({masterValues:{[sid]:values[sid]}},{merge:true}); }catch(e){} },700); }
 
-async function loadSetsIndex(){ if(SETS.length)return; try{ let a=await(await fetch('sets_index.json?v=26')).json(); const seen={}; SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); byId={}; SETS.forEach(s=>byId[s.id]=s); }catch(e){ SETS=[]; } try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
+async function loadSetsIndex(){ if(SETS.length)return; try{ let a=await(await fetch('sets_index.json?v=27')).json(); const seen={}; SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); byId={}; SETS.forEach(s=>byId[s.id]=s); }catch(e){ SETS=[]; } try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
 async function loadSetData(sid){ if(setDataCache[sid])return setDataCache[sid]; const d=await(await fetch('data/'+sid+'.json?v=17')).json(); setDataCache[sid]=d; return d; }
 
 async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); }
@@ -414,7 +426,7 @@ function renderDash(){
   if(dashTab==='promos'&&!promoFavs.length)dashTab='edicoes';
   let grand=0,vars=0,done=0;
   favs.forEach(s=>{ grand+=(values[s.id]||0); const t=s.totalSlots||0,o=(owned[s.id]||new Set()).size; vars+=o; if(t&&o>=t)done++; });
-  let html='<div class="vhero"><div class="lbl">Valor estimado da coleção</div><div class="val tnum">'+money(grand)+'<small>USD · mercado</small></div>'
+  let html='<div class="vhero"><div class="lbl">Valor estimado da coleção</div><div class="val tnum">'+money(grand)+'<small>'+(currency==='BRL'?'BRL · aprox. (US$ '+USD_BRL.toFixed(2)+')':'USD · mercado')+'</small></div>'
     +'<div class="stats"><div class="stat"><b class="tnum">'+vars+'</b><span>variações</span></div><div class="stat"><b class="tnum">'+favs.length+'</b><span>coleções</span></div><div class="stat"><b class="tnum">'+done+'</b><span>completas</span></div></div></div>';
   html+='<div class="sec-title"><div><h2>Minhas coleções</h2></div><div class="sp"></div><button class="btn primary" id="add">+ Adicionar</button></div>';
   if(!favs.length){ html+='<div class="empty">Você ainda não adicionou coleções.<br>Toque em <b>+ Adicionar</b> para escolher os master sets que quer controlar.</div>'; app.innerHTML=html; document.getElementById('add').onclick=()=>go({name:'browse'}); return; }
@@ -523,15 +535,16 @@ async function renderSet(sid){
     +'<div class="brow mst"><span class="t">Master</span><span class="bk"><i id="bmst"></i></span><span id="pmst">0%</span></div></div></div>'
     +'<div class="ring" id="ring"><b id="pct">0%</b></div>'
     +'<button class="star" data-fav="'+sid+'">'+(favorites.has(sid)?'★':'☆')+'</button></div>'
-    +'<div class="toolbar"><input type="search" id="q" placeholder="Buscar carta…">'
+    +'<div class="toolbar"><input type="search" id="q" class="tb-search" placeholder="🔍 Buscar carta…">'
+    +'<div class="tb-left">'
     +'<div class="msel" id="mrar"><button class="msel-btn" type="button" id="mrarb">Raridade</button><div class="msel-menu" id="mrarm">'+rarMenu+'</div></div>'
     +'<div class="msel" id="mvf"><button class="msel-btn" type="button" id="mvfb">Variação</button><div class="msel-menu" id="mvfm">'+vfMenu+'</div></div>'
     +'<div class="selwrap"><select id="st"><option value="">Todas</option><option value="have">Que eu tenho (≥1)</option><option value="miss">Incompletas</option><option value="done">Completas</option></select></div>'
     +((hasTypes||hasDate)?'<div class="selwrap"><select id="sort"><option value="">Ordem padrão</option>'+(hasDate?'<option value="date">Data (antiga→nova)</option><option value="date_desc">Data (nova→antiga)</option>':'')+'<option value="name">Nome (A→Z)</option><option value="value">Valor (maior)</option>'+(hasTypes?'<option value="type">Agrupar por tipo</option>':'')+'</select></div>':'')
-    +'<button class="clrb" id="clrb">✕ Limpar</button>'
-    +'<div class="vtoggle" id="vt"><button data-view="grid">Grid</button><button data-view="table">Tabela</button><button data-view="binder">Binder</button></div>'
+    +'<button class="clrb" id="clrb">✕ Limpar</button></div>'
+    +'<div class="tb-right"><div class="vtoggle" id="vt"><button data-view="grid">Grid</button><button data-view="table">Tabela</button><button data-view="binder">Binder</button></div>'
     +'<div class="markall"><button class="mab" id="markAll" title="Marcar todas as cartas/variações desta coleção como que você tem (depois é só desmarcar o que faltar)">✓ Marcar todas</button><button class="mab clr" id="clearAll" title="Desmarcar todas desta coleção">○ Limpar tudo</button></div>'
-    +'<div class="exp-wrap"><button class="expb" id="expb">⬇ Exportar</button><div class="exp-menu" id="expm"><button data-sc="missing">Só as que faltam</button><button data-sc="all">Todas (filtradas)</button><button data-sc="have">Só as que tenho</button></div></div></div>'
+    +'<div class="exp-wrap"><button class="expb" id="expb">⬇ Exportar</button><div class="exp-menu" id="expm"><button data-sc="missing">Só as que faltam</button><button data-sc="all">Todas (filtradas)</button><button data-sc="have">Só as que tenho</button></div></div></div></div>'
     +'<div class="count-line" id="cl"></div><div id="area"></div>';
   document.getElementById('back').onclick=()=>go({name:'dash'});
   app.querySelector('.star').onclick=e=>{ toggleFavorite(sid); e.target.textContent=favorites.has(sid)?'★':'☆'; };
