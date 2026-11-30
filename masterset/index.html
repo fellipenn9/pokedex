@@ -132,6 +132,10 @@ button{font-family:inherit}
 .hastip::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);right:0;z-index:50;width:max-content;max-width:230px;background:var(--surface);color:var(--text);border:1px solid var(--line2);box-shadow:var(--shadow);border-radius:9px;padding:7px 10px;font-size:.74rem;font-weight:600;line-height:1.35;white-space:normal;text-align:left;opacity:0;transform:translateY(-3px);pointer-events:none;transition:opacity .12s,transform .12s}
 .hastip:hover::after{opacity:1;transform:translateY(0)}
 @media(max-width:560px){.hastip::after{display:none}}
+.genbar{position:fixed;left:16px;bottom:16px;z-index:55;display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--line2);box-shadow:var(--shadow);border-radius:99px;padding:9px 15px 9px 13px;font-size:.82rem;font-weight:700;color:var(--text);pointer-events:none;max-width:min(78vw,320px)}
+.genbar .gent{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.genspin{width:15px;height:15px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--accent);animation:genspin .7s linear infinite;flex:none}
+@keyframes genspin{to{transform:rotate(360deg)}}
 .sh-edit{position:absolute;top:12px;right:46px;z-index:3;border:0;background:rgba(0,0,0,.28);color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1.2rem;line-height:1}
 .collmenu{position:fixed;z-index:60;min-width:200px;background:var(--surface);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow);padding:6px}
 .bmodal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(5,8,16,.62);backdrop-filter:blur(3px);padding:18px}
@@ -492,7 +496,7 @@ async function setOwnedAll(sid,slotsArr){
 let valTimer;
 function syncValue(sid,v){ values[sid]=Math.round(v*100)/100; clearTimeout(valTimer); valTimer=setTimeout(()=>{ try{ ref().set({masterValues:{[sid]:values[sid]}},{merge:true}); }catch(e){} },700); }
 
-async function loadSetsIndex(){ if(STATIC_SETS.length){ rebuildSets(); return; } try{ let a=await(await fetch('sets_index.json?v=34')).json(); const seen={}; STATIC_SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); }catch(e){ STATIC_SETS=[]; } rebuildSets(); try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
+async function loadSetsIndex(){ if(STATIC_SETS.length){ rebuildSets(); return; } try{ let a=await(await fetch('sets_index.json?v=35')).json(); const seen={}; STATIC_SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); }catch(e){ STATIC_SETS=[]; } rebuildSets(); try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
 // coleção criada pelo usuário (self-service) vira uma entrada no índice (buscada ao vivo)
 function userCollEntry(c){ const kindName=c.kind==='artist'?'Artista':c.kind==='type'?'Tipo':'Pokémon';
   return { id:c.id, name:c.name, namePt:c.name, custom:true, userGen:true, kind:c.kind, query:c.query, variations:!!c.variations,
@@ -535,6 +539,11 @@ async function deleteUserColl(id){ userColls=userColls.filter(c=>c.id!==id); fav
   try{ await ref().update({userCollections:userColls, ['masterSets.'+id]:firebase.firestore.FieldValue.delete(), masterFavorites:firebase.firestore.FieldValue.arrayRemove(id)}); }catch(e){ await saveUserColls(); } }
 async function renameUserColl(id,name){ const c=userColls.find(x=>x.id===id); if(!c)return; c.name=name; rebuildSets(); await saveUserColls(); }
 
+// indicador fixo e discreto (canto inferior esquerdo) enquanto uma coleção gera
+function genBar(name){ let el=document.getElementById('genbar');
+  if(!name){ if(el)el.remove(); return; }
+  if(!el){ el=document.createElement('div'); el.id='genbar'; el.className='genbar'; document.body.appendChild(el); }
+  el.innerHTML='<span class="genspin"></span><span class="gent">Gerando <b>'+esc(name)+'</b>…</span>'; }
 function showCollMenu(anchor,sid){
   document.querySelectorAll('.collmenu').forEach(x=>x.remove());
   const menu=document.createElement('div'); menu.className='collmenu';
@@ -579,12 +588,11 @@ function openBuilder(){
     else { query=m.querySelector('#bmtype').value; nm=nm||('Tipo '+(TYPEPT[query]||query)); }
     const color=kind==='artist'?'#6c7bff':kind==='type'?'#38b2ac':'#f2b705';
     close();
-    generating=true; if(view.name==='dash')renderDash();
-    toast('Gerando "'+nm+'"… pode continuar usando o app');
+    generating=true; genBar(nm); if(view.name==='dash')renderDash();
     createUserColl({kind,query,variations,name:nm,color}).then(async id=>{
       if(!favorites.has(id)){ favorites.add(id); try{ await ref().update({masterFavorites:firebase.firestore.FieldValue.arrayUnion(id)}); }catch(e){} }
-      generating=false; toast('✓ Coleção "'+nm+'" pronta!'); if(view.name==='dash'){ dashTab='personalizadas'; renderDash(); }
-    }).catch(e=>{ generating=false; toast('Não deu pra gerar "'+nm+'" ('+(e.message||'erro')+'). Sua rede pode estar bloqueando a pokemontcg.io.'); if(view.name==='dash')renderDash(); });
+      generating=false; genBar(null); toast('✓ Coleção "'+nm+'" pronta!'); if(view.name==='dash'){ dashTab='personalizadas'; renderDash(); }
+    }).catch(e=>{ generating=false; genBar(null); toast('Não deu pra gerar "'+nm+'" ('+(e.message||'erro')+'). Sua rede pode estar bloqueando a pokemontcg.io.'); if(view.name==='dash')renderDash(); });
   }
   function close(){ m.remove(); }
   draw();
