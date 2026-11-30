@@ -538,11 +538,22 @@ function mapVariants(p,rarity){ const out=[];const add=k=>{if(!out.includes(k))o
   return out.sort((a,b)=>(O.indexOf(a)<0?9:O.indexOf(a))-(O.indexOf(b)<0?9:O.indexOf(b))); }
 function priceOf(p,v){ p=p||{}; const k=o=>o?(o.market!=null?o.market:(o.mid!=null?o.mid:(o.low||0))):0;
   if(v==='normal')return k(p.normal)||k(p.unlimited); if(v==='holofoil')return k(p.holofoil)||k(p.unlimitedHolofoil); if(v==='reverseHolofoil')return k(p.reverseHolofoil); if(v==='1stEdition')return k(p['1stEdition']); if(v==='1stEditionHolofoil')return k(p['1stEditionHolofoil']); return 0; }
+// Rota de busca: direta primeiro. Se a rede bloquear a API no navegador (filtro corporativo),
+// configure um proxy PRÓPRIO em PTCG_PROXY (ex.: Cloudflare Worker) que a rota cai nele.
+// Formato: base que recebe a URL-alvo já encodada, ex.: 'https://pokeproxy.SEU.workers.dev/?url='
+const PTCG_PROXY='';
+const PTCG_ROUTES=[ u=>u ].concat(PTCG_PROXY?[ u=>PTCG_PROXY+encodeURIComponent(u) ]:[]);
+async function ptcgGet(url){ const errs=[];
+  for(let i=0;i<PTCG_ROUTES.length;i++){ const u=PTCG_ROUTES[i](url); const tag=i===0?'direta':'proxy'+i;
+    let r; try{ r=await fetch(u); }catch(fe){ errs.push(tag+': conexão falhou ('+(fe&&fe.message||'erro')+')'); continue; }
+    if(!r.ok){ let b=''; try{ b=(await r.text()).slice(0,100); }catch(e){} errs.push(tag+': HTTP '+r.status+(b?' '+b:'')); continue; }
+    let t; try{ t=await r.text(); }catch(e){ errs.push(tag+': sem corpo'); continue; }
+    let j; try{ j=JSON.parse(t); }catch(pe){ errs.push(tag+': resposta não-JSON'); continue; }
+    return j; }
+  throw new Error('nenhuma rota funcionou ['+errs.join(' · ')+'] @ '+url); }
 async function ptcgFetchAll(kind,query,maxPages){ const q=encodeURIComponent(ptcgQuery(kind,query)); let page=1,all=[]; maxPages=maxPages||20;
   while(true){ const url='https://api.pokemontcg.io/v2/cards?q='+q+'&page='+page+'&pageSize=250&orderBy=set.releaseDate';
-    let r; try{ r=await fetch(url); }catch(fe){ throw new Error('conexão falhou ('+(fe&&fe.message||'erro')+') @ '+url); }
-    if(!r.ok){ let body=''; try{ body=(await r.text()).slice(0,140); }catch(e){} throw new Error('HTTP '+r.status+' '+r.statusText+(body?' · '+body:'')+' @ '+url); }
-    let j; try{ j=await r.json(); }catch(pe){ throw new Error('resposta não-JSON (a rede pode ter devolvido página de bloqueio) @ '+url); }
+    const j=await ptcgGet(url);
     const data=j.data||[]; all=all.concat(data); if(data.length<250)break; page++; if(page>maxPages)break; }
   return all; }
 async function fetchUserColl(meta){ const cards=await ptcgFetchAll(meta.kind,meta.query); const vars=!!meta.variations;
