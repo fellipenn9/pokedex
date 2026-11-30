@@ -123,6 +123,10 @@ button{font-family:inherit}
 .dtab.promo.on{box-shadow:inset 0 0 0 1px var(--gold)}.dtab.promo.on .n{background:var(--gold);color:#0c1020}
 .symtile.cust{padding:5px;background:var(--surface2)}
 .sc-emblem{position:absolute;top:13px;left:15px;z-index:2;width:46px;height:46px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.5))}
+:root[data-theme="light"] .sc-name{text-shadow:none}
+:root[data-theme="light"] .sc-meta{color:#4a556e}
+/* o cabeçalho do set é um banner escuro (logos brancos) — mantém texto claro no tema claro */
+:root[data-theme="light"] .sethead{--text:#eef2fb;--dim:rgba(255,255,255,.82);--line2:rgba(255,255,255,.28)}
 .grouphd{font-size:.82rem;font-weight:800;color:var(--text);margin:16px 0 9px;padding-bottom:6px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
 .grouphd:first-child{margin-top:4px}.grouphd span{font-size:.7rem;color:var(--dim);background:var(--track);border-radius:99px;padding:1px 8px}
 .empty{color:var(--dim);text-align:center;padding:48px 16px;line-height:1.6;background:var(--surface);border:1px dashed var(--line2);border-radius:16px}
@@ -382,6 +386,10 @@ function bgDash(){ const d=theme==='light'; return pokeballPat()+',radial-gradie
 function bgBrowse(){ return pokeballPat()+',radial-gradient(1100px 520px at 50% -14%, rgba(140,160,205,.10), transparent 55%),'+bgBase(); }
 function bgSet(col){ col=col||'#4d6bff'; const d=theme==='light'; const base=d?'linear-gradient(180deg,#eef1f8,#e3e9f4)':'linear-gradient(180deg,#0b1020,#05070e)';
   return 'radial-gradient(1050px 720px at 50% -12%,'+hexA(col,d?.22:.45)+', transparent 60%),radial-gradient(780px 640px at 94% 26%,'+hexA(col,d?.14:.28)+', transparent 56%),radial-gradient(900px 560px at 6% 116%,'+hexA(col,d?.10:.20)+', transparent 55%),'+base; }
+// degradê do card de coleção (dashboard) — claro no tema claro, escuro no escuro
+function cardScrim(col){ return theme==='light'
+  ? 'linear-gradient(150deg,'+hexA(col,.24)+',rgba(255,255,255,.74) 52%,rgba(255,255,255,.96))'
+  : 'linear-gradient(150deg,'+hexA(col,.42)+',rgba(15,20,36,.62) 50%,rgba(10,14,26,.96))'; }
 // ícones das coleções personalizadas (sem símbolo de set): pokébola p/ Pokémon, paleta p/ artista
 function pokeballSVG(c){ return '<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true"><defs><clipPath id="pbx"><circle cx="24" cy="24" r="21"/></clipPath></defs><g clip-path="url(#pbx)"><rect x="0" y="0" width="48" height="24" fill="'+c+'"/><rect x="0" y="24" width="48" height="24" fill="#f2f4f8"/><rect x="0" y="20.5" width="48" height="7" fill="#11151f"/></g><circle cx="24" cy="24" r="21" fill="none" stroke="#11151f" stroke-width="3"/><circle cx="24" cy="24" r="7" fill="#fff" stroke="#11151f" stroke-width="3"/><circle cx="24" cy="24" r="2.6" fill="#11151f"/></svg>'; }
 function paletteSVG(c){ return '<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true"><path d="M24 6C13 6 5 13 5 23c0 7 5 11 11 11 3 0 4 2 4 4 0 3 2 4 4 4 10 0 19-7 19-18C43 13 35 6 24 6z" fill="'+c+'" stroke="#11151f" stroke-width="2.2"/><circle cx="15" cy="19" r="2.6" fill="#11151f"/><circle cx="24" cy="14" r="2.6" fill="#11151f"/><circle cx="33" cy="19" r="2.6" fill="#11151f"/><circle cx="36" cy="28" r="2.6" fill="#11151f"/></svg>'; }
@@ -455,7 +463,7 @@ async function setOwnedAll(sid,slotsArr){
 let valTimer;
 function syncValue(sid,v){ values[sid]=Math.round(v*100)/100; clearTimeout(valTimer); valTimer=setTimeout(()=>{ try{ ref().set({masterValues:{[sid]:values[sid]}},{merge:true}); }catch(e){} },700); }
 
-async function loadSetsIndex(){ if(SETS.length)return; try{ let a=await(await fetch('sets_index.json?v=29')).json(); const seen={}; SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); byId={}; SETS.forEach(s=>byId[s.id]=s); }catch(e){ SETS=[]; } try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
+async function loadSetsIndex(){ if(SETS.length)return; try{ let a=await(await fetch('sets_index.json?v=30')).json(); const seen={}; SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); byId={}; SETS.forEach(s=>byId[s.id]=s); }catch(e){ SETS=[]; } try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
 async function loadSetData(sid){ if(setDataCache[sid])return setDataCache[sid]; const d=await(await fetch('data/'+sid+'.json?v=18')).json(); setDataCache[sid]=d; return d; }
 
 async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); }
@@ -486,7 +494,7 @@ function renderDash(){
       const o=(owned[s.id]||new Set()).size,t=s.totalSlots||0,pct=t?Math.round(o/t*100):0,cmp=t&&o>=t;
       const meta=[s.seriesName,fdate(s.releaseDate),s.total+' cartas'].filter(Boolean).join(' · ');
       return '<div class="setcard" data-sid="'+s.id+'" data-complete="'+cmp+'" data-custom="'+(!!s.custom)+'">'
-        +'<div class="art" style="background-image:url('+(s.sym64||'')+')"></div><div class="scrim" style="background:linear-gradient(150deg,'+hexA(s.color||'#4d6bff',.42)+',rgba(15,20,36,.62) 50%,rgba(10,14,26,.96))"></div>'
+        +'<div class="art" style="background-image:url('+(s.sym64||'')+')"></div><div class="scrim" style="background:'+cardScrim(s.color||'#4d6bff')+'"></div>'
         +(s.logo64?'<img class="logo" src="'+s.logo64+'">':'')
         +(s.custom?'<div class="sc-emblem">'+collIcon(s)+'</div>':'')
         +'<button class="star" data-fav="'+s.id+'" title="Remover">★</button>'
