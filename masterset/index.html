@@ -139,9 +139,10 @@ button{font-family:inherit}
 .bm-seg .bs{flex:1;border:0;background:transparent;color:var(--dim);font-weight:700;font-size:.85rem;padding:9px;border-radius:9px;cursor:pointer}
 .bm-seg .bs.on{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
 .bm-field{margin-bottom:13px}.bm-field>label{display:block;font-size:.78rem;font-weight:700;color:var(--dim);margin-bottom:6px}
+#bmbody{min-height:112px}
 .bm-field input,.bm-field select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface2);color:var(--text);font-size:.9rem}
 .bm-chipin{display:flex;gap:8px}.bm-chipin input{flex:1}
-.bm-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.bm-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;max-height:96px;overflow:auto}
 .bm-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--line2);border-radius:99px;padding:5px 6px 5px 11px;font-size:.82rem;font-weight:600}
 .bm-chip button{border:0;background:transparent;color:var(--dim);cursor:pointer;font-size:.8rem}
 .bm-hint{font-size:.74rem;color:var(--dim);margin-top:8px;line-height:1.4}
@@ -487,7 +488,7 @@ async function setOwnedAll(sid,slotsArr){
 let valTimer;
 function syncValue(sid,v){ values[sid]=Math.round(v*100)/100; clearTimeout(valTimer); valTimer=setTimeout(()=>{ try{ ref().set({masterValues:{[sid]:values[sid]}},{merge:true}); }catch(e){} },700); }
 
-async function loadSetsIndex(){ if(STATIC_SETS.length){ rebuildSets(); return; } try{ let a=await(await fetch('sets_index.json?v=32')).json(); const seen={}; STATIC_SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); }catch(e){ STATIC_SETS=[]; } rebuildSets(); try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
+async function loadSetsIndex(){ if(STATIC_SETS.length){ rebuildSets(); return; } try{ let a=await(await fetch('sets_index.json?v=33')).json(); const seen={}; STATIC_SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); }catch(e){ STATIC_SETS=[]; } rebuildSets(); try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
 // coleção criada pelo usuário (self-service) vira uma entrada no índice (buscada ao vivo)
 function userCollEntry(c){ const kindName=c.kind==='artist'?'Artista':c.kind==='type'?'Tipo':'Pokémon';
   return { id:c.id, name:c.name, namePt:c.name, custom:true, userGen:true, kind:c.kind, query:c.query, variations:!!c.variations,
@@ -543,6 +544,7 @@ function showCollMenu(anchor,sid){
   menu.querySelector('[data-a="del"]').onclick=async()=>{ close(); if(confirm('Remover esta coleção personalizada? Isso também apaga o que você marcou nela.')){ await deleteUserColl(sid); toast('Coleção removida'); go({name:'dash'}); } };
 }
 function openBuilder(){
+  if(generating){ toast('Aguarde a coleção atual terminar de gerar.'); return; }
   const m=document.createElement('div'); m.className='bmodal on'; document.body.appendChild(m);
   let kind='pokemon', names=[];
   function paintChips(){ const c=m.querySelector('#bmchips'); if(!c)return; c.innerHTML=names.length?names.map((n,i)=>'<span class="bm-chip">'+esc(n)+'<button data-i="'+i+'">✕</button></span>').join(''):'<span class="bm-hint">Nenhum Pokémon adicionado ainda.</span>'; c.querySelectorAll('button').forEach(b=>b.onclick=()=>{names.splice(+b.dataset.i,1);paintChips();}); }
@@ -566,16 +568,19 @@ function openBuilder(){
     if(kind==='pokemon'){ const add=()=>{const i=m.querySelector('#bmpk');const v=i.value.trim();if(v){names.push(v);i.value='';paintChips();i.focus();}}; m.querySelector('#bmadd').onclick=add; m.querySelector('#bmpk').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add();}}; }
     m.querySelector('#bmcreate').onclick=create;
   }
-  async function create(){
+  function create(){
     const msg=m.querySelector('#bmmsg'), variations=m.querySelector('#bmvar').checked; let query='', nm=(m.querySelector('#bmname').value||'').trim();
     if(kind==='pokemon'){ if(!names.length){msg.className='bm-msg err';msg.textContent='Adicione ao menos um Pokémon.';return;} query=names.join(', '); nm=nm||('Linha '+names[0]); }
     else if(kind==='artist'){ query=(m.querySelector('#bmart').value||'').trim(); if(!query){msg.className='bm-msg err';msg.textContent='Informe o nome do artista.';return;} nm=nm||query; }
     else { query=m.querySelector('#bmtype').value; nm=nm||('Tipo '+(TYPEPT[query]||query)); }
-    const btn=m.querySelector('#bmcreate'); btn.disabled=true; msg.className='bm-msg'; msg.textContent='Buscando cartas…';
-    try{ const id=await createUserColl({kind,query,variations,name:nm,color:kind==='artist'?'#6c7bff':kind==='type'?'#38b2ac':'#f2b705'});
+    const color=kind==='artist'?'#6c7bff':kind==='type'?'#38b2ac':'#f2b705';
+    close();
+    generating=true; if(view.name==='dash')renderDash();
+    toast('Gerando "'+nm+'"… pode continuar usando o app');
+    createUserColl({kind,query,variations,name:nm,color}).then(async id=>{
       if(!favorites.has(id)){ favorites.add(id); try{ await ref().update({masterFavorites:firebase.firestore.FieldValue.arrayUnion(id)}); }catch(e){} }
-      close(); toast('Coleção criada!'); go({name:'set',sid:id});
-    }catch(e){ btn.disabled=false; msg.className='bm-msg err'; msg.textContent='Não deu pra buscar as cartas ('+(e.message||'erro')+'). Sua rede pode estar bloqueando a pokemontcg.io.'; }
+      generating=false; toast('✓ Coleção "'+nm+'" pronta!'); if(view.name==='dash'){ dashTab='personalizadas'; renderDash(); }
+    }).catch(e=>{ generating=false; toast('Não deu pra gerar "'+nm+'" ('+(e.message||'erro')+'). Sua rede pode estar bloqueando a pokemontcg.io.'); if(view.name==='dash')renderDash(); });
   }
   function close(){ m.remove(); }
   draw();
@@ -586,6 +591,7 @@ function go(v){ view=v; render(); window.scrollTo(0,0); }
 
 // ---------- dashboard ----------
 let dashTab='edicoes';
+let generating=false; // uma coleção personalizada sendo gerada em 2º plano
 function renderDash(){
   setBg(bgDash()); setArt('');
   const favs=SETS.filter(s=>favorites.has(s.id));
@@ -596,7 +602,7 @@ function renderDash(){
   favs.forEach(s=>{ grand+=(values[s.id]||0); const t=s.totalSlots||0,o=(owned[s.id]||new Set()).size; vars+=o; if(t&&o>=t)done++; });
   let html='<div class="vhero"><div class="lbl">Valor estimado da coleção</div><div class="val tnum">'+money(grand)+'<small>'+(currency==='BRL'?'BRL · aprox. (US$ '+USD_BRL.toFixed(2)+')':'USD · mercado')+'</small></div>'
     +'<div class="stats"><div class="stat"><b class="tnum">'+vars+'</b><span>variações</span></div><div class="stat"><b class="tnum">'+favs.length+'</b><span>coleções</span></div><div class="stat"><b class="tnum">'+done+'</b><span>completas</span></div></div></div>';
-  html+='<div class="sec-title"><div><h2>Minhas coleções</h2></div><div class="sp"></div><button class="btn ghost" id="create">✦ Criar personalizada</button><button class="btn primary" id="add">+ Adicionar</button></div>';
+  html+='<div class="sec-title"><div><h2>Minhas coleções</h2></div><div class="sp"></div><button class="btn ghost" id="create"'+(generating?' disabled':'')+'>'+(generating?'⏳ Gerando…':'✦ Criar personalizada')+'</button><button class="btn primary" id="add">+ Adicionar</button></div>';
   if(!favs.length){ html+='<div class="empty">Você ainda não adicionou coleções.<br>Toque em <b>+ Adicionar</b> para escolher os master sets que quer controlar.</div>'; app.innerHTML=html; document.getElementById('add').onclick=()=>go({name:'browse'}); var _cb=document.getElementById('create'); if(_cb)_cb.onclick=openBuilder; return; }
   // abas: Edições (padrão) × Promos × Personalizadas
   html+='<div class="dtabs"><button class="dtab'+(dashTab==='edicoes'?' on':'')+'" data-tab="edicoes">Edições <span class="n">'+edFavs.length+'</span></button>'
