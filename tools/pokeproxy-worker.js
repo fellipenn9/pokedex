@@ -24,7 +24,7 @@
  * o Worker a um domínio próprio (Custom Domain no painel) — aí o filtro dificilmente pega.
  */
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const CORS = {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, OPTIONS',
@@ -41,8 +41,12 @@ export default {
       return new Response('host não permitido', { status: 403, headers: CORS });
     }
 
+    // X-Api-Key sobe o limite e tira o throttle (IP compartilhado da Cloudflare é throttlado sem chave).
+    // Guarde a chave como SECRET do Worker chamado POKE_KEY (não no código, não no navegador).
+    const up = { 'Accept': 'application/json' };
+    if (env && env.POKE_KEY) up['X-Api-Key'] = env.POKE_KEY;
     try {
-      const upstream = await fetch(dest.toString(), { headers: { 'Accept': 'application/json' } });
+      const upstream = await fetch(dest.toString(), { headers: up });
       const body = await upstream.text();
       return new Response(body, {
         status: upstream.status,
