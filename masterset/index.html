@@ -124,6 +124,13 @@ button{font-family:inherit}
 .symtile.cust{padding:5px;background:var(--surface2)}
 .sc-emblem{position:absolute;top:13px;left:15px;z-index:2;width:46px;height:46px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.5))}
 .setcard .ach{position:absolute;right:14px;bottom:16px;z-index:3;width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
+.sc-emblem img,.symtile.cust img{width:100%;height:100%;object-fit:contain}
+.ach-hdr{position:absolute;right:122px;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+@media(max-width:620px){.ach-hdr{display:none!important}}
+.icongrid{display:flex;flex-wrap:wrap;gap:8px}
+.iconopt{width:54px;height:54px;border:1.5px solid var(--line2);background:var(--surface2);border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:8px}
+.iconopt.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,77,109,.22)}
+.iconopt img,.iconopt svg{width:100%;height:100%;object-fit:contain;pointer-events:none}
 :root[data-theme="light"] .sc-name{text-shadow:none}
 :root[data-theme="light"] .sc-meta{color:#4a556e}
 /* o cabeçalho do set é um banner escuro (logos brancos) — mantém texto claro no tema claro */
@@ -399,11 +406,11 @@ const TYPEPT={Grass:'Planta',Fire:'Fogo',Water:'Água',Lightning:'Elétrico',Psy
 const VF_ORDER=[['normal','Normal'],['holofoil','Holo'],['reverseHolofoil','Reverse Holo'],['energyPattern','Reverse · Energia']];
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
-let user=null, SETS=[], STATIC_SETS=[], userColls=[], byId={}, favorites=new Set(), owned={}, values={}, view={name:'dash'}, setDataCache={}, SERIES_BG={};
+let user=null, SETS=[], STATIC_SETS=[], userColls=[], customMeta={}, byId={}, favorites=new Set(), owned={}, values={}, view={name:'dash'}, setDataCache={}, SERIES_BG={};
 const app=document.getElementById('app'), toastEl=document.getElementById('toast');
 function toast(m){ toastEl.textContent=m; toastEl.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>toastEl.classList.remove('on'),1900); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function nameOf(s){ return s?(s.namePt||s.name):''; }
+function nameOf(s){ if(!s)return ''; const ov=customMeta[s.id]; if(ov&&ov.name)return ov.name; return s.namePt||s.name; }
 let currency=(function(){try{return localStorage.getItem('ms_cur')||'USD';}catch(e){return 'USD';}})();
 let USD_BRL=5.54; // cotação aproximada; atualizada ao abrir se a rede permitir
 function money(n){ n=n||0; if(currency==='BRL'){ const v=n*USD_BRL; return v>=1000?'R$ '+(v/1000).toFixed(1).replace('.',',')+'k':'R$ '+v.toFixed(2).replace('.',','); } return n>=1000?'$'+(n/1000).toFixed(2)+'k':'$'+n.toFixed(2); }
@@ -433,6 +440,7 @@ function cardScrim(col){ return theme==='light'
 function pokeballSVG(c){ return '<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true"><defs><clipPath id="pbx"><circle cx="24" cy="24" r="21"/></clipPath></defs><g clip-path="url(#pbx)"><rect x="0" y="0" width="48" height="24" fill="'+c+'"/><rect x="0" y="24" width="48" height="24" fill="#f2f4f8"/><rect x="0" y="20.5" width="48" height="7" fill="#11151f"/></g><circle cx="24" cy="24" r="21" fill="none" stroke="#11151f" stroke-width="3"/><circle cx="24" cy="24" r="7" fill="#fff" stroke="#11151f" stroke-width="3"/><circle cx="24" cy="24" r="2.6" fill="#11151f"/></svg>'; }
 function paletteSVG(c){ return '<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true"><path d="M24 6C13 6 5 13 5 23c0 7 5 11 11 11 3 0 4 2 4 4 0 3 2 4 4 4 10 0 19-7 19-18C43 13 35 6 24 6z" fill="'+c+'" stroke="#11151f" stroke-width="2.2"/><circle cx="15" cy="19" r="2.6" fill="#11151f"/><circle cx="24" cy="14" r="2.6" fill="#11151f"/><circle cx="33" cy="19" r="2.6" fill="#11151f"/><circle cx="36" cy="28" r="2.6" fill="#11151f"/></svg>'; }
 function collIcon(s){ return (s&&s.kind==='artist')?paletteSVG(s.color||'#8ea2ff'):pokeballSVG(s.color||'#8ea2ff'); }
+function iconFor(s){ const ov=s&&customMeta[s.id]; if(ov&&ov.icon)return '<img src="icons/'+esc(ov.icon)+'" alt="">'; return collIcon(s); }
 function isPromo(s){ return !!s && !s.custom && /promo/i.test((s.name||'')+' '+(s.namePt||'')+' '+(s.seriesName||'')); }
 // insígnias de conquista por % de conclusão da coleção
 const ACH=[ {min:100,img:'icons/insignias/jogo%20(1).png',label:'Coleção 100% completa! 🏆'},
@@ -440,7 +448,7 @@ const ACH=[ {min:100,img:'icons/insignias/jogo%20(1).png',label:'Coleção 100% 
   {min:50,img:'icons/insignias/insignia.png',label:'50%+ da coleção'},
   {min:1,img:'icons/insignias/estrela.png',label:'Coleção iniciada'} ];
 function achFor(pct){ for(const a of ACH){ if(pct>=a.min)return a; } return null; }
-function symMini(s){ if(s&&s.custom) return '<div class="symtile cust">'+collIcon(s)+'</div>'; return '<div class="symtile">'+(s&&s.sym64?'<img src="'+s.sym64+'">':'<span class="ph">'+esc((nameOf(s)||'?')[0])+'</span>')+'</div>'; }
+function symMini(s){ if(s&&s.custom) return '<div class="symtile cust">'+iconFor(s)+'</div>'; return '<div class="symtile">'+(s&&s.sym64?'<img src="'+s.sym64+'">':'<span class="ph">'+esc((nameOf(s)||'?')[0])+'</span>')+'</div>'; }
 const lsKey=()=>'ms_'+(user?user.uid:'anon');
 function cacheLocal(){ try{ localStorage.setItem(lsKey(),JSON.stringify({fav:[...favorites],owned:Object.fromEntries(Object.entries(owned).map(([k,v])=>[k,[...v]])),values})); }catch(e){} }
 function loadLocal(){ try{ const d=JSON.parse(localStorage.getItem(lsKey())); if(d){ favorites=new Set(d.fav||[]); owned={}; for(const k in(d.owned||{}))owned[k]=new Set(d.owned[k]); values=d.values||{}; } }catch(e){} }
@@ -456,7 +464,7 @@ auth.onAuthStateChanged(async(u)=>{
     favorites=new Set(d.masterFavorites||[]);
     owned={}; const ms=d.masterSets||{}; for(const sid in ms)owned[sid]=new Set(ms[sid]||[]);
     values=d.masterValues||{};
-    userColls=Array.isArray(d.userCollections)?d.userCollections:[]; rebuildSets();
+    userColls=Array.isArray(d.userCollections)?d.userCollections:[]; customMeta=(d.customMeta&&typeof d.customMeta==='object')?d.customMeta:{}; rebuildSets();
     cacheLocal();
     // dentro de uma coleção NÃO re-renderiza (o clique já atualizou a UI e
     // preserva o filtro aplicado); só re-renderiza dashboard/navegador.
@@ -509,7 +517,7 @@ async function setOwnedAll(sid,slotsArr){
 let valTimer;
 function syncValue(sid,v){ values[sid]=Math.round(v*100)/100; clearTimeout(valTimer); valTimer=setTimeout(()=>{ try{ ref().set({masterValues:{[sid]:values[sid]}},{merge:true}); }catch(e){} },700); }
 
-async function loadSetsIndex(){ if(STATIC_SETS.length){ rebuildSets(); return; } try{ let a=await(await fetch('sets_index.json?v=36')).json(); const seen={}; STATIC_SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); }catch(e){ STATIC_SETS=[]; } rebuildSets(); try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
+async function loadSetsIndex(){ if(STATIC_SETS.length){ rebuildSets(); return; } try{ let a=await(await fetch('sets_index.json?v=37')).json(); const seen={}; STATIC_SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); }catch(e){ STATIC_SETS=[]; } rebuildSets(); try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
 // coleção criada pelo usuário (self-service) vira uma entrada no índice (buscada ao vivo)
 function userCollEntry(c){ const kindName=c.kind==='artist'?'Artista':c.kind==='type'?'Tipo':'Pokémon';
   return { id:c.id, name:c.name, namePt:c.name, custom:true, userGen:true, kind:c.kind, query:c.query, variations:!!c.variations,
@@ -571,15 +579,39 @@ function errBar(detail){ let el=document.getElementById('errbar');
   el.querySelector('#ebcopy').onclick=()=>{ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(detail):Promise.reject()).then(()=>toast('Detalhe copiado')).catch(()=>{ const t=document.createElement('textarea'); t.value=detail; document.body.appendChild(t); t.select(); try{document.execCommand('copy');toast('Detalhe copiado');}catch(_){} t.remove(); }); }; }
 function showCollMenu(anchor,sid){
   document.querySelectorAll('.collmenu').forEach(x=>x.remove());
-  const menu=document.createElement('div'); menu.className='collmenu';
-  menu.innerHTML='<button class="am-item" data-a="rename">✏️ Renomear</button><button class="am-item danger" data-a="del">🗑️ Remover coleção</button>';
+  const s=byId[sid]||{}; const menu=document.createElement('div'); menu.className='collmenu';
+  menu.innerHTML='<button class="am-item" data-a="edit">✏️ Editar (nome e ícone)</button>'+(s.userGen?'<button class="am-item danger" data-a="del">🗑️ Remover coleção</button>':'');
   document.body.appendChild(menu);
   const r=anchor.getBoundingClientRect(); menu.style.top=(r.bottom+6)+'px'; menu.style.right=Math.max(8,window.innerWidth-r.right)+'px';
   const close=()=>{ menu.remove(); document.removeEventListener('click',close); };
   setTimeout(()=>document.addEventListener('click',close),0);
   menu.onclick=e=>e.stopPropagation();
-  menu.querySelector('[data-a="rename"]').onclick=async()=>{ close(); const c=userColls.find(x=>x.id===sid); const nn=prompt('Novo nome da coleção:',c?c.name:''); if(nn&&nn.trim()){ await renameUserColl(sid,nn.trim()); toast('Renomeada'); go({name:'set',sid}); } };
-  menu.querySelector('[data-a="del"]').onclick=async()=>{ close(); if(confirm('Remover esta coleção personalizada? Isso também apaga o que você marcou nela.')){ await deleteUserColl(sid); toast('Coleção removida'); go({name:'dash'}); } };
+  menu.querySelector('[data-a="edit"]').onclick=()=>{ close(); openEditColl(sid); };
+  const del=menu.querySelector('[data-a="del"]'); if(del)del.onclick=async()=>{ close(); if(confirm('Remover esta coleção personalizada? Isso também apaga o que você marcou nela.')){ await deleteUserColl(sid); toast('Coleção removida'); go({name:'dash'}); } };
+}
+// ícones genéricos disponíveis p/ as coleções personalizadas (objetos, não personagens)
+const COLL_ICONS=['pokebola.png','pokebolas.png','super-bola.png','bola-ultra.png','bola-mega.png','ovo.png','pokecoin.png','treinador-de-pokemon.png'];
+function openEditColl(sid){
+  const s=byId[sid]; if(!s)return; const ov=customMeta[sid]||{};
+  const m=document.createElement('div'); m.className='bmodal on'; document.body.appendChild(m); let icon=ov.icon||'';
+  function draw(){
+    m.innerHTML='<div class="bm-box"><div class="bm-head"><h3>Editar coleção</h3><button class="bm-x" id="bmx">✕</button></div>'
+      +'<div class="bm-field"><label>Nome</label><input id="ecname" autocomplete="off" value="'+esc(ov.name||s.namePt||s.name||'')+'"></div>'
+      +'<div class="bm-field"><label>Ícone</label><div class="icongrid"><button class="iconopt'+(!icon?' on':'')+'" data-ic="" title="Padrão">'+collIcon(s)+'</button>'
+        +COLL_ICONS.map(f=>'<button class="iconopt'+(icon===f?' on':'')+'" data-ic="'+f+'"><img src="icons/'+f+'" alt=""></button>').join('')+'</div></div>'
+      +'<div class="bm-foot"><button class="btn ghost" id="eccancel">Cancelar</button><button class="btn primary" id="ecsave">Salvar</button></div></div>';
+    m.querySelector('#bmx').onclick=close; m.querySelector('#eccancel').onclick=close; m.onclick=e=>{ if(e.target===m)close(); };
+    m.querySelectorAll('.iconopt').forEach(b=>b.onclick=()=>{ icon=b.dataset.ic; draw(); });
+    m.querySelector('#ecsave').onclick=save;
+  }
+  async function save(){
+    const name=(m.querySelector('#ecname').value||'').trim(); const rec={};
+    if(name && name!==(s.namePt||s.name))rec.name=name; if(icon)rec.icon=icon;
+    customMeta[sid]=rec; close(); toast('Coleção atualizada'); render();
+    try{ await ref().update({['customMeta.'+sid]:rec}); }catch(e){ try{ await ref().set({customMeta:{[sid]:rec}},{merge:true}); }catch(_){}}
+  }
+  function close(){ m.remove(); }
+  draw();
 }
 function openBuilder(){
   if(generating){ toast('Aguarde a coleção atual terminar de gerar.'); return; }
@@ -661,7 +693,7 @@ function renderDash(){
       return '<div class="setcard" data-sid="'+s.id+'" data-complete="'+cmp+'" data-custom="'+(!!s.custom)+'">'
         +'<div class="art" style="background-image:url('+(s.sym64||'')+')"></div><div class="scrim" style="background:'+cardScrim(s.color||'#4d6bff')+'"></div>'
         +(s.logo64?'<img class="logo" src="'+s.logo64+'">':'')
-        +(s.custom?'<div class="sc-emblem">'+collIcon(s)+'</div>':'')
+        +(s.custom?'<div class="sc-emblem">'+iconFor(s)+'</div>':'')
         +'<button class="star" data-fav="'+s.id+'" title="Remover">★</button>'
         +'<div class="sc-c"><div class="sc-name">'+esc(nameOf(s))+(s.custom?'<span class="cbadge" title="Coleção personalizada">✦</span>':'')+'</div><div class="sc-meta tnum">'+esc(meta)+'</div>'
         +(s.hasData?('<div class="sc-value tnum">'+money(values[s.id]||0)+' · '+pct+'%</div>'):'<span class="nodata-tag">sem dados</span>')+'</div>'
@@ -753,7 +785,7 @@ async function renderSet(sid){
     +'<div class="bars"><div class="brow cpl"><span class="t">Completo</span><span class="bk"><i id="bcpl"></i></span><span id="pcpl">0%</span></div>'
     +'<div class="brow mst"><span class="t">Master</span><span class="bk"><i id="bmst"></i></span><span id="pmst">0%</span></div></div></div>'
     +'<div class="ring" id="ring"><b id="pct">0%</b></div>'
-    +'<button class="star" data-fav="'+sid+'">'+(favorites.has(sid)?'★':'☆')+'</button>'+(meta.userGen?'<button class="sh-edit" id="shedit" title="Editar coleção">⋯</button>':'')+'</div>'
+    +'<button class="star" data-fav="'+sid+'">'+(favorites.has(sid)?'★':'☆')+'</button>'+(meta.custom?'<button class="sh-edit" id="shedit" title="Editar coleção">⋯</button>':'')+'<img id="achhdr" class="ach-hdr" alt="" style="display:none">'+'</div>'
     +'<div class="toolbar"><input type="search" id="q" class="tb-search" placeholder="🔍 Buscar carta…">'
     +'<div class="tb-left">'
     +'<div class="msel" id="mrar"><button class="msel-btn" type="button" id="mrarb">Raridade</button><div class="msel-menu" id="mrarm">'+rarMenu+'</div></div>'
@@ -767,7 +799,7 @@ async function renderSet(sid){
     +'<div class="count-line" id="cl"></div><div id="area"></div>';
   document.getElementById('back').onclick=()=>go({name:'dash'});
   app.querySelector('.star').onclick=e=>{ toggleFavorite(sid); e.target.textContent=favorites.has(sid)?'★':'☆'; };
-  if(meta.userGen){ const se=document.getElementById('shedit'); if(se)se.onclick=ev=>{ ev.stopPropagation(); showCollMenu(se,sid); }; }
+  if(meta.custom){ const se=document.getElementById('shedit'); if(se)se.onclick=ev=>{ ev.stopPropagation(); showCollMenu(se,sid); }; }
   const bind=(id,k)=>document.getElementById(id).addEventListener(id==='q'?'input':'change',e=>{F[k]=e.target.value;binderPage=0;updateClear();paint();});
   bind('q','q'); bind('st','st'); if(document.getElementById('sort'))bind('sort','sort');
   function wireMulti(btnId,menuId,set,lbl){
@@ -828,6 +860,7 @@ async function renderSet(sid){
     const cN=data.rows.filter(cardHasAny).length,cp=cT?Math.round(cN/cT*100):0;   // completo = tenho ao menos 1 variação
     const mN=data.rows.filter(cardDone).length,mp=cT?Math.round(mN/cT*100):0;      // master = tenho todas as variações
     document.getElementById('pct').textContent=p+'%'; document.getElementById('ring').style.setProperty('--pct',p);
+    const ah=document.getElementById('achhdr'); if(ah){ const aa=achFor(p); if(aa){ ah.src=aa.img; ah.title=aa.label; ah.style.display=''; } else ah.style.display='none'; }
     document.getElementById('pmst').textContent=mp+'% · '+mN+'/'+cT; document.getElementById('bmst').style.width=mp+'%';
     document.getElementById('pcpl').textContent=cp+'% · '+cN+'/'+cT; document.getElementById('bcpl').style.width=cp+'%';
     const v=ownedValue(); document.getElementById('ov').textContent=money(v); syncValue(sid,v);
