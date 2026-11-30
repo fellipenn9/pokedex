@@ -123,6 +123,7 @@ button{font-family:inherit}
 .dtab.promo.on{box-shadow:inset 0 0 0 1px var(--gold)}.dtab.promo.on .n{background:var(--gold);color:#0c1020}
 .symtile.cust{padding:5px;background:var(--surface2)}
 .sc-emblem{position:absolute;top:13px;left:15px;z-index:2;width:46px;height:46px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.5))}
+.setcard .ach{position:absolute;right:14px;bottom:16px;z-index:3;width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
 :root[data-theme="light"] .sc-name{text-shadow:none}
 :root[data-theme="light"] .sc-meta{color:#4a556e}
 /* o cabeçalho do set é um banner escuro (logos brancos) — mantém texto claro no tema claro */
@@ -136,6 +137,12 @@ button{font-family:inherit}
 .genbar .gent{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .genspin{width:15px;height:15px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--accent);animation:genspin .7s linear infinite;flex:none}
 @keyframes genspin{to{transform:rotate(360deg)}}
+.errbar{position:fixed;left:16px;bottom:16px;z-index:56;max-width:min(92vw,460px);background:var(--surface);border:1px solid #d9455f;box-shadow:var(--shadow);border-radius:12px;padding:10px 12px}
+.eb-row{display:flex;align-items:center;gap:10px}
+.eb-t{font-size:.84rem;font-weight:800;color:#ff8a9c;flex:1}
+.eb-copy{border:1px solid var(--line2);background:var(--surface2);color:var(--text);border-radius:8px;padding:5px 11px;font-size:.76rem;font-weight:700;cursor:pointer}
+.eb-x{border:0;background:var(--surface2);color:var(--dim);width:26px;height:26px;border-radius:50%;cursor:pointer}
+.eb-detail{margin-top:7px;font-size:.73rem;line-height:1.4;color:var(--dim);white-space:pre-wrap;word-break:break-all;max-height:120px;overflow:auto;font-family:ui-monospace,Consolas,monospace}
 .sh-edit{position:absolute;top:12px;right:46px;z-index:3;border:0;background:rgba(0,0,0,.28);color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:1.2rem;line-height:1}
 .collmenu{position:fixed;z-index:60;min-width:200px;background:var(--surface);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow);padding:6px}
 .bmodal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(5,8,16,.62);backdrop-filter:blur(3px);padding:18px}
@@ -427,6 +434,12 @@ function pokeballSVG(c){ return '<svg viewBox="0 0 48 48" width="100%" height="1
 function paletteSVG(c){ return '<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true"><path d="M24 6C13 6 5 13 5 23c0 7 5 11 11 11 3 0 4 2 4 4 0 3 2 4 4 4 10 0 19-7 19-18C43 13 35 6 24 6z" fill="'+c+'" stroke="#11151f" stroke-width="2.2"/><circle cx="15" cy="19" r="2.6" fill="#11151f"/><circle cx="24" cy="14" r="2.6" fill="#11151f"/><circle cx="33" cy="19" r="2.6" fill="#11151f"/><circle cx="36" cy="28" r="2.6" fill="#11151f"/></svg>'; }
 function collIcon(s){ return (s&&s.kind==='artist')?paletteSVG(s.color||'#8ea2ff'):pokeballSVG(s.color||'#8ea2ff'); }
 function isPromo(s){ return !!s && !s.custom && /promo/i.test((s.name||'')+' '+(s.namePt||'')+' '+(s.seriesName||'')); }
+// insígnias de conquista por % de conclusão da coleção
+const ACH=[ {min:100,img:'icons/insignias/jogo%20(1).png',label:'Coleção 100% completa! 🏆'},
+  {min:90,img:'icons/insignias/insignia%20(1).png',label:'90%+ — quase lá'},
+  {min:50,img:'icons/insignias/insignia.png',label:'50%+ da coleção'},
+  {min:1,img:'icons/insignias/estrela.png',label:'Coleção iniciada'} ];
+function achFor(pct){ for(const a of ACH){ if(pct>=a.min)return a; } return null; }
 function symMini(s){ if(s&&s.custom) return '<div class="symtile cust">'+collIcon(s)+'</div>'; return '<div class="symtile">'+(s&&s.sym64?'<img src="'+s.sym64+'">':'<span class="ph">'+esc((nameOf(s)||'?')[0])+'</span>')+'</div>'; }
 const lsKey=()=>'ms_'+(user?user.uid:'anon');
 function cacheLocal(){ try{ localStorage.setItem(lsKey(),JSON.stringify({fav:[...favorites],owned:Object.fromEntries(Object.entries(owned).map(([k,v])=>[k,[...v]])),values})); }catch(e){} }
@@ -496,7 +509,7 @@ async function setOwnedAll(sid,slotsArr){
 let valTimer;
 function syncValue(sid,v){ values[sid]=Math.round(v*100)/100; clearTimeout(valTimer); valTimer=setTimeout(()=>{ try{ ref().set({masterValues:{[sid]:values[sid]}},{merge:true}); }catch(e){} },700); }
 
-async function loadSetsIndex(){ if(STATIC_SETS.length){ rebuildSets(); return; } try{ let a=await(await fetch('sets_index.json?v=35')).json(); const seen={}; STATIC_SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); }catch(e){ STATIC_SETS=[]; } rebuildSets(); try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
+async function loadSetsIndex(){ if(STATIC_SETS.length){ rebuildSets(); return; } try{ let a=await(await fetch('sets_index.json?v=36')).json(); const seen={}; STATIC_SETS=a.filter(s=>seen[s.id]?false:(seen[s.id]=1)); }catch(e){ STATIC_SETS=[]; } rebuildSets(); try{ SERIES_BG=await(await fetch('series_bg.json?v=1')).json(); }catch(e){} }
 // coleção criada pelo usuário (self-service) vira uma entrada no índice (buscada ao vivo)
 function userCollEntry(c){ const kindName=c.kind==='artist'?'Artista':c.kind==='type'?'Tipo':'Pokémon';
   return { id:c.id, name:c.name, namePt:c.name, custom:true, userGen:true, kind:c.kind, query:c.query, variations:!!c.variations,
@@ -519,7 +532,12 @@ function mapVariants(p,rarity){ const out=[];const add=k=>{if(!out.includes(k))o
 function priceOf(p,v){ p=p||{}; const k=o=>o?(o.market!=null?o.market:(o.mid!=null?o.mid:(o.low||0))):0;
   if(v==='normal')return k(p.normal)||k(p.unlimited); if(v==='holofoil')return k(p.holofoil)||k(p.unlimitedHolofoil); if(v==='reverseHolofoil')return k(p.reverseHolofoil); if(v==='1stEdition')return k(p['1stEdition']); if(v==='1stEditionHolofoil')return k(p['1stEditionHolofoil']); return 0; }
 async function ptcgFetchAll(kind,query,maxPages){ const q=encodeURIComponent(ptcgQuery(kind,query)); let page=1,all=[]; maxPages=maxPages||20;
-  while(true){ const r=await fetch('https://api.pokemontcg.io/v2/cards?q='+q+'&page='+page+'&pageSize=250&orderBy=set.releaseDate'); if(!r.ok)throw new Error('HTTP '+r.status); const j=await r.json(); const data=j.data||[]; all=all.concat(data); if(data.length<250)break; page++; if(page>maxPages)break; } return all; }
+  while(true){ const url='https://api.pokemontcg.io/v2/cards?q='+q+'&page='+page+'&pageSize=250&orderBy=set.releaseDate';
+    let r; try{ r=await fetch(url); }catch(fe){ throw new Error('conexão falhou ('+(fe&&fe.message||'erro')+') @ '+url); }
+    if(!r.ok){ let body=''; try{ body=(await r.text()).slice(0,140); }catch(e){} throw new Error('HTTP '+r.status+' '+r.statusText+(body?' · '+body:'')+' @ '+url); }
+    let j; try{ j=await r.json(); }catch(pe){ throw new Error('resposta não-JSON (a rede pode ter devolvido página de bloqueio) @ '+url); }
+    const data=j.data||[]; all=all.concat(data); if(data.length<250)break; page++; if(page>maxPages)break; }
+  return all; }
 async function fetchUserColl(meta){ const cards=await ptcgFetchAll(meta.kind,meta.query); const vars=!!meta.variations;
   const rows=cards.map(c=>{ const prices=c.tcgplayer&&c.tcgplayer.prices; let variants,p={};
     if(vars){ variants=mapVariants(prices,c.rarity); variants.forEach(v=>{const pr=priceOf(prices,v); if(pr)p[v]=pr;}); }
@@ -544,6 +562,13 @@ function genBar(name){ let el=document.getElementById('genbar');
   if(!name){ if(el)el.remove(); return; }
   if(!el){ el=document.createElement('div'); el.id='genbar'; el.className='genbar'; document.body.appendChild(el); }
   el.innerHTML='<span class="genspin"></span><span class="gent">Gerando <b>'+esc(name)+'</b>…</span>'; }
+// log de erro persistente (para o usuário copiar e mandar o motivo)
+function errBar(detail){ let el=document.getElementById('errbar');
+  if(!detail){ if(el)el.remove(); return; }
+  if(!el){ el=document.createElement('div'); el.id='errbar'; el.className='errbar'; document.body.appendChild(el); }
+  el.innerHTML='<div class="eb-row"><span class="eb-t">⚠ Falha ao gerar coleção</span><button class="eb-copy" id="ebcopy">Copiar</button><button class="eb-x" id="ebx">✕</button></div><div class="eb-detail">'+esc(detail)+'</div>';
+  el.querySelector('#ebx').onclick=()=>el.remove();
+  el.querySelector('#ebcopy').onclick=()=>{ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(detail):Promise.reject()).then(()=>toast('Detalhe copiado')).catch(()=>{ const t=document.createElement('textarea'); t.value=detail; document.body.appendChild(t); t.select(); try{document.execCommand('copy');toast('Detalhe copiado');}catch(_){} t.remove(); }); }; }
 function showCollMenu(anchor,sid){
   document.querySelectorAll('.collmenu').forEach(x=>x.remove());
   const menu=document.createElement('div'); menu.className='collmenu';
@@ -588,11 +613,15 @@ function openBuilder(){
     else { query=m.querySelector('#bmtype').value; nm=nm||('Tipo '+(TYPEPT[query]||query)); }
     const color=kind==='artist'?'#6c7bff':kind==='type'?'#38b2ac':'#f2b705';
     close();
-    generating=true; genBar(nm); if(view.name==='dash')renderDash();
+    generating=true; errBar(null); genBar(nm); if(view.name==='dash')renderDash();
     createUserColl({kind,query,variations,name:nm,color}).then(async id=>{
       if(!favorites.has(id)){ favorites.add(id); try{ await ref().update({masterFavorites:firebase.firestore.FieldValue.arrayUnion(id)}); }catch(e){} }
       generating=false; genBar(null); toast('✓ Coleção "'+nm+'" pronta!'); if(view.name==='dash'){ dashTab='personalizadas'; renderDash(); }
-    }).catch(e=>{ generating=false; genBar(null); toast('Não deu pra gerar "'+nm+'" ('+(e.message||'erro')+'). Sua rede pode estar bloqueando a pokemontcg.io.'); if(view.name==='dash')renderDash(); });
+    }).catch(e=>{ generating=false; genBar(null);
+      const detail='['+new Date().toLocaleString('pt-BR')+'] '+nm+'\n'+(e&&e.name||'Error')+': '+(e&&e.message||'desconhecido')+'\nonline='+navigator.onLine+' · tipo='+kind+' · query='+query+' · variações='+variations;
+      console.error('[masterset] falha ao gerar coleção:', e, {kind,query,variations});
+      errBar(detail); toast('Falhou ao gerar — veja o detalhe no canto (botão Copiar)');
+      if(view.name==='dash')renderDash(); });
   }
   function close(){ m.remove(); }
   draw();
@@ -627,6 +656,7 @@ function renderDash(){
   else{
     html+='<div class="dash-grid">'+list.map(s=>{
       const o=(owned[s.id]||new Set()).size,t=s.totalSlots||0,pct=t?Math.round(o/t*100):0,cmp=t&&o>=t;
+      const ach=s.hasData?achFor(pct):null;
       const meta=[s.seriesName,fdate(s.releaseDate),s.total+' cartas'].filter(Boolean).join(' · ');
       return '<div class="setcard" data-sid="'+s.id+'" data-complete="'+cmp+'" data-custom="'+(!!s.custom)+'">'
         +'<div class="art" style="background-image:url('+(s.sym64||'')+')"></div><div class="scrim" style="background:'+cardScrim(s.color||'#4d6bff')+'"></div>'
@@ -635,6 +665,7 @@ function renderDash(){
         +'<button class="star" data-fav="'+s.id+'" title="Remover">★</button>'
         +'<div class="sc-c"><div class="sc-name">'+esc(nameOf(s))+(s.custom?'<span class="cbadge" title="Coleção personalizada">✦</span>':'')+'</div><div class="sc-meta tnum">'+esc(meta)+'</div>'
         +(s.hasData?('<div class="sc-value tnum">'+money(values[s.id]||0)+' · '+pct+'%</div>'):'<span class="nodata-tag">sem dados</span>')+'</div>'
+        +(ach?'<img class="ach" src="'+ach.img+'" title="'+esc(ach.label)+'" alt="">':'')
         +(s.hasData?'<div class="edge"><i style="width:'+pct+'%"></i></div>':'')+'</div>';
     }).join('')+'</div>';
   }
