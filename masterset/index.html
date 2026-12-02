@@ -366,6 +366,8 @@ button{font-family:inherit}
 const firebaseConfig = { apiKey:'AIzaSyCofvOU_VGgvYuNMVMdGXFnrZPuBsUBd7k', authDomain:'pokedex-82ba8.firebaseapp.com', projectId:'pokedex-82ba8', storageBucket:'pokedex-82ba8.firebasestorage.app', messagingSenderId:'783841506180', appId:'1:783841506180:web:36a300cf04811ba93be3d1' };
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(); const db=firebase.firestore();
+// experimentalForceLongPolling desvia do WebChannel, que no SDK 10.14.1 estoura "INTERNAL ASSERTION FAILED: Unexpected state" num .get() de coleção com onSnapshot ativo (painel de uso). settings() tem de vir antes de qualquer outra chamada do Firestore.
+try{ db.settings({experimentalForceLongPolling:true, merge:true}); }catch(e){}
 try{ db.enablePersistence({synchronizeTabs:true}); }catch(e){}
 const googleProvider=new firebase.auth.GoogleAuthProvider();
 
