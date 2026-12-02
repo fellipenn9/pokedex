@@ -366,10 +366,8 @@ button{font-family:inherit}
 const firebaseConfig = { apiKey:'AIzaSyCofvOU_VGgvYuNMVMdGXFnrZPuBsUBd7k', authDomain:'pokedex-82ba8.firebaseapp.com', projectId:'pokedex-82ba8', storageBucket:'pokedex-82ba8.firebasestorage.app', messagingSenderId:'783841506180', appId:'1:783841506180:web:36a300cf04811ba93be3d1' };
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(); const db=firebase.firestore();
-// experimentalForceLongPolling desvia do WebChannel, que no SDK 10.14.1 estoura "INTERNAL ASSERTION FAILED: Unexpected state" num .get() de coleção com onSnapshot ativo (painel de uso). settings() tem de vir antes de qualquer outra chamada do Firestore.
-try{ db.settings({experimentalForceLongPolling:true, merge:true}); }catch(e){}
-// Persistência offline (IndexedDB + synchronizeTabs) é o principal gatilho do assert "Unexpected state": o motor de query local corrompe o estado. Sem ela o app roda em memória e continua sincronizando ao vivo pelo onSnapshot.
-// try{ db.enablePersistence({synchronizeTabs:true}); }catch(e){}
+// Cache offline (IndexedDB): a coleção é grande, então o cache dá carregamento instantâneo e evita baixar o doc inteiro a cada abertura. O painel de uso foi movido p/ admin.html porque era o get() da coleção inteira junto da persistência que disparava o assert "Unexpected state" — fora do app, não acontece mais.
+try{ db.enablePersistence({synchronizeTabs:true}); }catch(e){}
 const googleProvider=new firebase.auth.GoogleAuthProvider();
 
 const VAR={
@@ -493,7 +491,7 @@ function renderUserbox(){
   const am=document.getElementById('acctmenu');
   document.getElementById('acctbtn').onclick=e=>{ e.stopPropagation(); am.hidden=!am.hidden; if(!am.hidden){ const close=()=>{am.hidden=true;document.removeEventListener('click',close);}; setTimeout(()=>document.addEventListener('click',close),0); } };
   document.getElementById('logout').onclick=()=>auth.signOut();
-  if(isAdmin()){ const ab=document.getElementById('adminbtn'); if(ab)ab.onclick=()=>{ am.hidden=true; go({name:'admin'}); }; }
+  if(isAdmin()){ const ab=document.getElementById('adminbtn'); if(ab)ab.onclick=()=>{ am.hidden=true; window.open('admin.html','_blank'); }; }
 }
 function renderLogin(){ app.innerHTML='<div class="login"><div class="big pb">'+pokeballSVG('#ff5a6a')+'</div>'
     +'<h1>Master Sets</h1>'
@@ -686,60 +684,10 @@ function openBuilder(){
   draw();
 }
 
-async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); else if(view.name==='admin')renderAdmin(); }
+async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); }
 function go(v){ view=v; render(); window.scrollTo(0,0); }
 
-// ---- Painel de uso (somente admin) ----
-function admFmt(ts){ try{ const d=ts&&ts.toDate?ts.toDate():(ts?new Date(ts):null); if(!d||isNaN(d))return '—'; return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return '—'; } }
-function admDays(ts){ try{ const d=ts&&ts.toDate?ts.toDate():null; return d?(Date.now()-d.getTime())/864e5:Infinity; }catch(e){ return Infinity; } }
-let admSort='lastSeen';
-const ADM_CSS='<style>.adm .admhead{display:flex;align-items:center;gap:14px;margin-bottom:18px}.adm h2{margin:0;font-size:1.3rem}'
-  +'.admstats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.admstat{background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:14px 16px}.admstat .k{color:var(--dim);font-size:.76rem;font-weight:600}.admstat .v{font-size:1.6rem;font-weight:800;margin-top:3px}'
-  +'.admsort{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--dim);font-size:.82rem;margin-bottom:12px}.chipx{border:1px solid var(--line2);background:var(--surface);color:var(--text);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:700;cursor:pointer}.chipx.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}'
-  +'.admtbl{overflow-x:auto;border:1px solid var(--line2);border-radius:14px;background:var(--surface)}.admtbl table{width:100%;border-collapse:collapse;font-size:.85rem}.admtbl th,.admtbl td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line)}.admtbl th{color:var(--dim);font-size:.74rem;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}.admtbl tr:last-child td{border-bottom:0}.admtbl td.num{text-align:right;font-variant-numeric:tabular-nums}'
-  +'.admtbl td.u{display:flex;align-items:center;gap:9px}.admtbl td.u img{width:30px;height:30px;border-radius:50%;object-fit:cover}.admtbl .un{font-weight:700}.admtbl .ue{color:var(--dim);font-size:.76rem}'
-  +'@media(max-width:600px){.admstats{grid-template-columns:1fr 1fr}}</style>';
-async function renderAdmin(){
-  if(!isAdmin()){ go({name:'dash'}); return; }
-  app.innerHTML=ADM_CSS+'<div class="wrap adm"><div class="admhead"><button class="btn ghost" onclick="go({name:\'dash\'})">← Voltar</button><h2>📊 Painel de uso</h2></div><div id="admbody">Carregando…</div></div>';
-  let docs;
-  // source:'server' pula o cache/motor local do IndexedDB (onde o assert "Unexpected state" estoura) e lê direto do servidor.
-  try{ const snap=await db.collection('users').get({source:'server'}); docs=snap.docs; }
-  catch(e){ const m=esc(e&&e.message||''); const perm=/permission|insufficient/i.test(m); document.getElementById('admbody').innerHTML='<div class="empty">Não consegui ler os usuários.<br>'+(perm?'Confirme que a <b>regra de admin do Firestore</b> foi publicada no Console.':'Falha interna do Firestore — feche <b>todas</b> as abas do app e abra de novo.')+'<br><small style="opacity:.7">'+m+'</small></div>'; return; }
-  const CUR=user.uid; const bank={}; // uid -> payload de coleção (p/ trazer dados de outra conta p/ a minha)
-  const rows=docs.map(doc=>{ const d=doc.data()||{};
-    const ms=d.masterSets||{}; let marked=0; for(const k in ms)marked+=(ms[k]||[]).length;
-    const mv=d.masterValues||{}; let val=0; for(const k in mv)val+=(+mv[k]||0);
-    const colls=Array.isArray(d.userCollections)?d.userCollections:[];
-    bank[doc.id]={masterSets:d.masterSets||{}, masterValues:d.masterValues||{}, masterFavorites:d.masterFavorites||[], userCollections:colls, customMeta:(d.customMeta&&typeof d.customMeta==='object')?d.customMeta:{}};
-    return { uid:doc.id, isMe:doc.id===CUR, name:d.name||'', email:d.email||'', photo:d.photo||'', first:d.firstSeen, last:d.lastSeen, visits:+d.visits||0, favs:(d.masterFavorites||[]).length, colls:colls.length, collNames:colls.map(c=>c.name||c.query||c.id||''), marked, val }; });
-  const total=rows.length, act7=rows.filter(r=>admDays(r.last)<=7).length, act30=rows.filter(r=>admDays(r.last)<=30).length, totColls=rows.reduce((a,r)=>a+r.colls,0);
-  rows.sort((a,b)=> admSort==='visits'?b.visits-a.visits : admSort==='colls'?b.colls-a.colls : admDays(a.last)-admDays(b.last));
-  let h='<div class="admstats">'
-    +'<div class="admstat"><div class="k">Usuários</div><div class="v">'+total+'</div></div>'
-    +'<div class="admstat"><div class="k">Ativos 7 dias</div><div class="v">'+act7+'</div></div>'
-    +'<div class="admstat"><div class="k">Ativos 30 dias</div><div class="v">'+act30+'</div></div>'
-    +'<div class="admstat"><div class="k">Coleções criadas</div><div class="v">'+totColls+'</div></div></div>';
-  h+='<div class="admsort">Ordenar por: <button class="chipx'+(admSort==='lastSeen'?' on':'')+'" data-s="lastSeen">Último acesso</button><button class="chipx'+(admSort==='visits'?' on':'')+'" data-s="visits">Visitas</button><button class="chipx'+(admSort==='colls'?' on':'')+'" data-s="colls">Coleções</button></div>';
-  h+='<div class="admtbl"><table><thead><tr><th>Usuário</th><th>1º acesso</th><th>Último acesso</th><th>Visitas</th><th>Coleções</th><th>Favoritos</th><th>Marcadas</th><th>Valor</th><th>Ações</th></tr></thead><tbody>';
-  if(!rows.length)h+='<tr><td colspan="9" style="text-align:center;color:var(--dim);padding:28px">Ainda nenhum usuário registrado. Assim que alguém entrar, aparece aqui.</td></tr>';
-  rows.forEach(r=>{ const av=r.photo?'<img src="'+esc(r.photo)+'" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'';
-    const canGet=!r.isMe&&(r.marked>0||r.colls>0);
-    const act=r.isMe?'<span class="ue">você</span>':(canGet?'<button class="btn ghost mig" data-uid="'+esc(r.uid)+'" title="Copia esta coleção para a sua conta atual, sem apagar a de origem">⬇️ Trazer p/ minha conta</button>':'');
-    h+='<tr><td class="u">'+av+'<div><div class="un">'+esc(r.name||'(sem nome)')+'</div><div class="ue">'+esc(r.email)+'</div></div></td>'
-      +'<td>'+admFmt(r.first)+'</td><td>'+admFmt(r.last)+'</td><td class="num">'+r.visits+'</td>'
-      +'<td class="num" title="'+esc(r.collNames.join(', '))+'">'+r.colls+'</td><td class="num">'+r.favs+'</td><td class="num">'+r.marked+'</td><td class="num">'+money(r.val)+'</td><td>'+act+'</td></tr>'; });
-  h+='</tbody></table></div>';
-  const body=document.getElementById('admbody'); body.innerHTML=h;
-  body.querySelectorAll('.chipx').forEach(b=>b.onclick=()=>{ admSort=b.dataset.s; renderAdmin(); });
-  body.querySelectorAll('.mig').forEach(b=>b.onclick=async()=>{
-    const pay=bank[b.dataset.uid]; if(!pay)return;
-    if(!confirm('Trazer a coleção desta conta para a SUA conta atual ('+(user.email||'')+')?\n\nOs seus dados atuais são mesclados. Nada é apagado da conta de origem (fica de backup).'))return;
-    b.disabled=true; b.textContent='Trazendo…';
-    try{ await ref().set(pay,{merge:true}); toast('Coleção trazida! Já deve aparecer no painel.'); b.textContent='✓ Pronto'; }
-    catch(e){ toast('Falha: '+(e&&e.message||'')); b.disabled=false; b.textContent='⬇️ Trazer p/ minha conta'; }
-  });
-}
+// Painel de uso (admin): vive em admin.html, página separada, pra não rodar o get() da coleção inteira junto da persistência (era o que disparava o assert "Unexpected state").
 
 // ---------- dashboard ----------
 let dashTab='edicoes';
