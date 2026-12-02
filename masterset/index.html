@@ -406,6 +406,8 @@ const VF_ORDER=[['normal','Normal'],['holofoil','Holo'],['reverseHolofoil','Reve
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
 let user=null, SETS=[], STATIC_SETS=[], userColls=[], customMeta={}, byId={}, favorites=new Set(), owned={}, values={}, view={name:'dash'}, setDataCache={}, SERIES_BG={};
+const ADMIN_EMAIL='fellipenn9@gmail.com';
+function isAdmin(){ return !!user && (user.email||'').toLowerCase()===ADMIN_EMAIL; }
 const app=document.getElementById('app'), toastEl=document.getElementById('toast');
 function toast(m){ toastEl.textContent=m; toastEl.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>toastEl.classList.remove('on'),1900); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -457,9 +459,11 @@ auth.onAuthStateChanged(async(u)=>{
   if(!u){ renderLogin(); return; }
   loadLocal(); render();
   const r=db.collection('users').doc(u.uid);
-  try{ await r.set({updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); }catch(e){}
+  // registra perfil + último acesso + nº de visitas (alimenta o painel de uso)
+  try{ await r.set({email:u.email||'',name:u.displayName||'',photo:u.photoURL||'',lastSeen:firebase.firestore.FieldValue.serverTimestamp(),visits:firebase.firestore.FieldValue.increment(1),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); }catch(e){}
   r.onSnapshot(snap=>{
     const d=snap.data()||{};
+    if(!d.firstSeen){ try{ r.set({firstSeen:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); }catch(e){} }
     favorites=new Set(d.masterFavorites||[]);
     owned={}; const ms=d.masterSets||{}; for(const sid in ms)owned[sid]=new Set(ms[sid]||[]);
     values=d.masterValues||{};
@@ -479,12 +483,14 @@ function renderUserbox(){
     +'<div class="curseg"><button class="cs'+(currency==='USD'?' on':'')+'" data-cur="USD">US$</button><button class="cs'+(currency==='BRL'?' on':'')+'" data-cur="BRL">R$</button></div>'
     +'<div class="acctwrap"><button class="acctbtn" id="acctbtn">'+av+'<span class="nm">'+first+'</span><span class="cv">▾</span></button>'
     +'<div class="acctmenu" id="acctmenu" hidden><div class="am-head">'+av+'<div><div class="am-nm">'+esc(user.displayName||first)+'</div><div class="am-em">'+esc(user.email||'')+'</div></div></div>'
+    +(isAdmin()?'<button class="am-item" id="adminbtn">📊 Painel de uso</button>':'')
     +'<button class="am-item danger" id="logout">⎋ Sair</button></div></div>';
   document.getElementById('themebtn').onclick=()=>setTheme(theme==='light'?'dark':'light');
   b.querySelectorAll('.cs').forEach(btn=>btn.onclick=()=>setCurrency(btn.dataset.cur));
   const am=document.getElementById('acctmenu');
   document.getElementById('acctbtn').onclick=e=>{ e.stopPropagation(); am.hidden=!am.hidden; if(!am.hidden){ const close=()=>{am.hidden=true;document.removeEventListener('click',close);}; setTimeout(()=>document.addEventListener('click',close),0); } };
   document.getElementById('logout').onclick=()=>auth.signOut();
+  if(isAdmin()){ const ab=document.getElementById('adminbtn'); if(ab)ab.onclick=()=>{ am.hidden=true; go({name:'admin'}); }; }
 }
 function renderLogin(){ app.innerHTML='<div class="login"><div class="big pb">'+pokeballSVG('#ff5a6a')+'</div>'
     +'<h1>Master Sets</h1>'
@@ -677,8 +683,48 @@ function openBuilder(){
   draw();
 }
 
-async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); }
+async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); else if(view.name==='admin')renderAdmin(); }
 function go(v){ view=v; render(); window.scrollTo(0,0); }
+
+// ---- Painel de uso (somente admin) ----
+function admFmt(ts){ try{ const d=ts&&ts.toDate?ts.toDate():(ts?new Date(ts):null); if(!d||isNaN(d))return '—'; return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return '—'; } }
+function admDays(ts){ try{ const d=ts&&ts.toDate?ts.toDate():null; return d?(Date.now()-d.getTime())/864e5:Infinity; }catch(e){ return Infinity; } }
+let admSort='lastSeen';
+const ADM_CSS='<style>.adm .admhead{display:flex;align-items:center;gap:14px;margin-bottom:18px}.adm h2{margin:0;font-size:1.3rem}'
+  +'.admstats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.admstat{background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:14px 16px}.admstat .k{color:var(--dim);font-size:.76rem;font-weight:600}.admstat .v{font-size:1.6rem;font-weight:800;margin-top:3px}'
+  +'.admsort{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--dim);font-size:.82rem;margin-bottom:12px}.chipx{border:1px solid var(--line2);background:var(--surface);color:var(--text);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:700;cursor:pointer}.chipx.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}'
+  +'.admtbl{overflow-x:auto;border:1px solid var(--line2);border-radius:14px;background:var(--surface)}.admtbl table{width:100%;border-collapse:collapse;font-size:.85rem}.admtbl th,.admtbl td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line)}.admtbl th{color:var(--dim);font-size:.74rem;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}.admtbl tr:last-child td{border-bottom:0}.admtbl td.num{text-align:right;font-variant-numeric:tabular-nums}'
+  +'.admtbl td.u{display:flex;align-items:center;gap:9px}.admtbl td.u img{width:30px;height:30px;border-radius:50%;object-fit:cover}.admtbl .un{font-weight:700}.admtbl .ue{color:var(--dim);font-size:.76rem}'
+  +'@media(max-width:600px){.admstats{grid-template-columns:1fr 1fr}}</style>';
+async function renderAdmin(){
+  if(!isAdmin()){ go({name:'dash'}); return; }
+  app.innerHTML=ADM_CSS+'<div class="wrap adm"><div class="admhead"><button class="btn ghost" onclick="go({name:\'dash\'})">← Voltar</button><h2>📊 Painel de uso</h2></div><div id="admbody">Carregando…</div></div>';
+  let docs;
+  try{ const snap=await db.collection('users').get(); docs=snap.docs; }
+  catch(e){ document.getElementById('admbody').innerHTML='<div class="empty">Não consegui ler os usuários.<br>Confirme que a <b>regra de admin do Firestore</b> foi publicada no Console.<br><small style="opacity:.7">'+esc(e&&e.message||'')+'</small></div>'; return; }
+  const rows=docs.map(doc=>{ const d=doc.data()||{};
+    const ms=d.masterSets||{}; let marked=0; for(const k in ms)marked+=(ms[k]||[]).length;
+    const mv=d.masterValues||{}; let val=0; for(const k in mv)val+=(+mv[k]||0);
+    const colls=Array.isArray(d.userCollections)?d.userCollections:[];
+    return { name:d.name||'', email:d.email||'', photo:d.photo||'', first:d.firstSeen, last:d.lastSeen, visits:+d.visits||0, favs:(d.masterFavorites||[]).length, colls:colls.length, collNames:colls.map(c=>c.name||c.query||c.id||''), marked, val }; });
+  const total=rows.length, act7=rows.filter(r=>admDays(r.last)<=7).length, act30=rows.filter(r=>admDays(r.last)<=30).length, totColls=rows.reduce((a,r)=>a+r.colls,0);
+  rows.sort((a,b)=> admSort==='visits'?b.visits-a.visits : admSort==='colls'?b.colls-a.colls : admDays(a.last)-admDays(b.last));
+  let h='<div class="admstats">'
+    +'<div class="admstat"><div class="k">Usuários</div><div class="v">'+total+'</div></div>'
+    +'<div class="admstat"><div class="k">Ativos 7 dias</div><div class="v">'+act7+'</div></div>'
+    +'<div class="admstat"><div class="k">Ativos 30 dias</div><div class="v">'+act30+'</div></div>'
+    +'<div class="admstat"><div class="k">Coleções criadas</div><div class="v">'+totColls+'</div></div></div>';
+  h+='<div class="admsort">Ordenar por: <button class="chipx'+(admSort==='lastSeen'?' on':'')+'" data-s="lastSeen">Último acesso</button><button class="chipx'+(admSort==='visits'?' on':'')+'" data-s="visits">Visitas</button><button class="chipx'+(admSort==='colls'?' on':'')+'" data-s="colls">Coleções</button></div>';
+  h+='<div class="admtbl"><table><thead><tr><th>Usuário</th><th>1º acesso</th><th>Último acesso</th><th>Visitas</th><th>Coleções</th><th>Favoritos</th><th>Marcadas</th><th>Valor</th></tr></thead><tbody>';
+  if(!rows.length)h+='<tr><td colspan="8" style="text-align:center;color:var(--dim);padding:28px">Ainda nenhum usuário registrado. Assim que alguém entrar, aparece aqui.</td></tr>';
+  rows.forEach(r=>{ const av=r.photo?'<img src="'+esc(r.photo)+'" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'';
+    h+='<tr><td class="u">'+av+'<div><div class="un">'+esc(r.name||'(sem nome)')+'</div><div class="ue">'+esc(r.email)+'</div></div></td>'
+      +'<td>'+admFmt(r.first)+'</td><td>'+admFmt(r.last)+'</td><td class="num">'+r.visits+'</td>'
+      +'<td class="num" title="'+esc(r.collNames.join(', '))+'">'+r.colls+'</td><td class="num">'+r.favs+'</td><td class="num">'+r.marked+'</td><td class="num">'+money(r.val)+'</td></tr>'; });
+  h+='</tbody></table></div>';
+  const body=document.getElementById('admbody'); body.innerHTML=h;
+  body.querySelectorAll('.chipx').forEach(b=>b.onclick=()=>{ admSort=b.dataset.s; renderAdmin(); });
+}
 
 // ---------- dashboard ----------
 let dashTab='edicoes';

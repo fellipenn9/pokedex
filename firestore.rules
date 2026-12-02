@@ -22,10 +22,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Cada usuário só acessa o próprio documento users/{uid}
+    // Admin (dono do app): só leitura, para o Painel de uso.
+    function isAdmin() {
+      return request.auth != null
+             && request.auth.token.email == 'fellipenn9@gmail.com';
+    }
+
+    // Cada usuário escreve só o próprio doc; leitura: o próprio OU o admin.
     match /users/{userId} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == userId;
+      allow read:  if request.auth != null
+                   && (request.auth.uid == userId || isAdmin());
+      allow write: if request.auth != null
+                   && request.auth.uid == userId;
     }
 
     // Nega qualquer outro acesso por padrão (defesa em profundidade)
