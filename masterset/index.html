@@ -706,11 +706,13 @@ async function renderAdmin(){
   // source:'server' pula o cache/motor local do IndexedDB (onde o assert "Unexpected state" estoura) e lê direto do servidor.
   try{ const snap=await db.collection('users').get({source:'server'}); docs=snap.docs; }
   catch(e){ const m=esc(e&&e.message||''); const perm=/permission|insufficient/i.test(m); document.getElementById('admbody').innerHTML='<div class="empty">Não consegui ler os usuários.<br>'+(perm?'Confirme que a <b>regra de admin do Firestore</b> foi publicada no Console.':'Falha interna do Firestore — feche <b>todas</b> as abas do app e abra de novo.')+'<br><small style="opacity:.7">'+m+'</small></div>'; return; }
+  const CUR=user.uid; const bank={}; // uid -> payload de coleção (p/ trazer dados de outra conta p/ a minha)
   const rows=docs.map(doc=>{ const d=doc.data()||{};
     const ms=d.masterSets||{}; let marked=0; for(const k in ms)marked+=(ms[k]||[]).length;
     const mv=d.masterValues||{}; let val=0; for(const k in mv)val+=(+mv[k]||0);
     const colls=Array.isArray(d.userCollections)?d.userCollections:[];
-    return { name:d.name||'', email:d.email||'', photo:d.photo||'', first:d.firstSeen, last:d.lastSeen, visits:+d.visits||0, favs:(d.masterFavorites||[]).length, colls:colls.length, collNames:colls.map(c=>c.name||c.query||c.id||''), marked, val }; });
+    bank[doc.id]={masterSets:d.masterSets||{}, masterValues:d.masterValues||{}, masterFavorites:d.masterFavorites||[], userCollections:colls, customMeta:(d.customMeta&&typeof d.customMeta==='object')?d.customMeta:{}};
+    return { uid:doc.id, isMe:doc.id===CUR, name:d.name||'', email:d.email||'', photo:d.photo||'', first:d.firstSeen, last:d.lastSeen, visits:+d.visits||0, favs:(d.masterFavorites||[]).length, colls:colls.length, collNames:colls.map(c=>c.name||c.query||c.id||''), marked, val }; });
   const total=rows.length, act7=rows.filter(r=>admDays(r.last)<=7).length, act30=rows.filter(r=>admDays(r.last)<=30).length, totColls=rows.reduce((a,r)=>a+r.colls,0);
   rows.sort((a,b)=> admSort==='visits'?b.visits-a.visits : admSort==='colls'?b.colls-a.colls : admDays(a.last)-admDays(b.last));
   let h='<div class="admstats">'
@@ -719,15 +721,24 @@ async function renderAdmin(){
     +'<div class="admstat"><div class="k">Ativos 30 dias</div><div class="v">'+act30+'</div></div>'
     +'<div class="admstat"><div class="k">Coleções criadas</div><div class="v">'+totColls+'</div></div></div>';
   h+='<div class="admsort">Ordenar por: <button class="chipx'+(admSort==='lastSeen'?' on':'')+'" data-s="lastSeen">Último acesso</button><button class="chipx'+(admSort==='visits'?' on':'')+'" data-s="visits">Visitas</button><button class="chipx'+(admSort==='colls'?' on':'')+'" data-s="colls">Coleções</button></div>';
-  h+='<div class="admtbl"><table><thead><tr><th>Usuário</th><th>1º acesso</th><th>Último acesso</th><th>Visitas</th><th>Coleções</th><th>Favoritos</th><th>Marcadas</th><th>Valor</th></tr></thead><tbody>';
-  if(!rows.length)h+='<tr><td colspan="8" style="text-align:center;color:var(--dim);padding:28px">Ainda nenhum usuário registrado. Assim que alguém entrar, aparece aqui.</td></tr>';
+  h+='<div class="admtbl"><table><thead><tr><th>Usuário</th><th>1º acesso</th><th>Último acesso</th><th>Visitas</th><th>Coleções</th><th>Favoritos</th><th>Marcadas</th><th>Valor</th><th>Ações</th></tr></thead><tbody>';
+  if(!rows.length)h+='<tr><td colspan="9" style="text-align:center;color:var(--dim);padding:28px">Ainda nenhum usuário registrado. Assim que alguém entrar, aparece aqui.</td></tr>';
   rows.forEach(r=>{ const av=r.photo?'<img src="'+esc(r.photo)+'" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">':'';
+    const canGet=!r.isMe&&(r.marked>0||r.colls>0);
+    const act=r.isMe?'<span class="ue">você</span>':(canGet?'<button class="btn ghost mig" data-uid="'+esc(r.uid)+'" title="Copia esta coleção para a sua conta atual, sem apagar a de origem">⬇️ Trazer p/ minha conta</button>':'');
     h+='<tr><td class="u">'+av+'<div><div class="un">'+esc(r.name||'(sem nome)')+'</div><div class="ue">'+esc(r.email)+'</div></div></td>'
       +'<td>'+admFmt(r.first)+'</td><td>'+admFmt(r.last)+'</td><td class="num">'+r.visits+'</td>'
-      +'<td class="num" title="'+esc(r.collNames.join(', '))+'">'+r.colls+'</td><td class="num">'+r.favs+'</td><td class="num">'+r.marked+'</td><td class="num">'+money(r.val)+'</td></tr>'; });
+      +'<td class="num" title="'+esc(r.collNames.join(', '))+'">'+r.colls+'</td><td class="num">'+r.favs+'</td><td class="num">'+r.marked+'</td><td class="num">'+money(r.val)+'</td><td>'+act+'</td></tr>'; });
   h+='</tbody></table></div>';
   const body=document.getElementById('admbody'); body.innerHTML=h;
   body.querySelectorAll('.chipx').forEach(b=>b.onclick=()=>{ admSort=b.dataset.s; renderAdmin(); });
+  body.querySelectorAll('.mig').forEach(b=>b.onclick=async()=>{
+    const pay=bank[b.dataset.uid]; if(!pay)return;
+    if(!confirm('Trazer a coleção desta conta para a SUA conta atual ('+(user.email||'')+')?\n\nOs seus dados atuais são mesclados. Nada é apagado da conta de origem (fica de backup).'))return;
+    b.disabled=true; b.textContent='Trazendo…';
+    try{ await ref().set(pay,{merge:true}); toast('Coleção trazida! Já deve aparecer no painel.'); b.textContent='✓ Pronto'; }
+    catch(e){ toast('Falha: '+(e&&e.message||'')); b.disabled=false; b.textContent='⬇️ Trazer p/ minha conta'; }
+  });
 }
 
 // ---------- dashboard ----------
