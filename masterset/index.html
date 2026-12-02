@@ -368,7 +368,8 @@ firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(); const db=firebase.firestore();
 // experimentalForceLongPolling desvia do WebChannel, que no SDK 10.14.1 estoura "INTERNAL ASSERTION FAILED: Unexpected state" num .get() de coleção com onSnapshot ativo (painel de uso). settings() tem de vir antes de qualquer outra chamada do Firestore.
 try{ db.settings({experimentalForceLongPolling:true, merge:true}); }catch(e){}
-try{ db.enablePersistence({synchronizeTabs:true}); }catch(e){}
+// Persistência offline (IndexedDB + synchronizeTabs) é o principal gatilho do assert "Unexpected state": o motor de query local corrompe o estado. Sem ela o app roda em memória e continua sincronizando ao vivo pelo onSnapshot.
+// try{ db.enablePersistence({synchronizeTabs:true}); }catch(e){}
 const googleProvider=new firebase.auth.GoogleAuthProvider();
 
 const VAR={
@@ -702,8 +703,9 @@ async function renderAdmin(){
   if(!isAdmin()){ go({name:'dash'}); return; }
   app.innerHTML=ADM_CSS+'<div class="wrap adm"><div class="admhead"><button class="btn ghost" onclick="go({name:\'dash\'})">← Voltar</button><h2>📊 Painel de uso</h2></div><div id="admbody">Carregando…</div></div>';
   let docs;
-  try{ const snap=await db.collection('users').get(); docs=snap.docs; }
-  catch(e){ document.getElementById('admbody').innerHTML='<div class="empty">Não consegui ler os usuários.<br>Confirme que a <b>regra de admin do Firestore</b> foi publicada no Console.<br><small style="opacity:.7">'+esc(e&&e.message||'')+'</small></div>'; return; }
+  // source:'server' pula o cache/motor local do IndexedDB (onde o assert "Unexpected state" estoura) e lê direto do servidor.
+  try{ const snap=await db.collection('users').get({source:'server'}); docs=snap.docs; }
+  catch(e){ const m=esc(e&&e.message||''); const perm=/permission|insufficient/i.test(m); document.getElementById('admbody').innerHTML='<div class="empty">Não consegui ler os usuários.<br>'+(perm?'Confirme que a <b>regra de admin do Firestore</b> foi publicada no Console.':'Falha interna do Firestore — feche <b>todas</b> as abas do app e abra de novo.')+'<br><small style="opacity:.7">'+m+'</small></div>'; return; }
   const rows=docs.map(doc=>{ const d=doc.data()||{};
     const ms=d.masterSets||{}; let marked=0; for(const k in ms)marked+=(ms[k]||[]).length;
     const mv=d.masterValues||{}; let val=0; for(const k in mv)val+=(+mv[k]||0);
