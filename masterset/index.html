@@ -377,6 +377,14 @@ button{font-family:inherit}
 .pf-tile .k{color:var(--dim);font-size:.74rem;margin-top:2px}
 .pf-tile .s{color:var(--dim);font-size:.66rem;margin-top:5px}.pf-tile .s b{color:var(--text)}
 @media(max-width:560px){.pf-rail{margin:0 -13px;padding:0 13px 6px}.pf-tiles{gap:8px}}
+.pf-body{min-width:0}
+/* Desktop/web: aproveita a largura — cabeçalho vira cartão fixo à esquerda e o conteúdo fica à direita, reduzindo a altura esticada. */
+@media(min-width:900px){
+  .pf{max-width:1060px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:34px;align-items:start}
+  .pf-head{position:sticky;top:18px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:26px 20px}
+  .pf-head .pf-bio,.pf-head .pf-meta{max-width:none}
+  .pf-body>.pf-sec:first-child{margin-top:0}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -528,7 +536,7 @@ function renderUserbox(){
   const am=document.getElementById('acctmenu');
   document.getElementById('acctbtn').onclick=e=>{ e.stopPropagation(); am.hidden=!am.hidden; if(!am.hidden){ const close=()=>{am.hidden=true;document.removeEventListener('click',close);}; setTimeout(()=>document.addEventListener('click',close),0); } };
   document.getElementById('logout').onclick=()=>auth.signOut();
-  { const pb=document.getElementById('profilebtn'); if(pb)pb.onclick=()=>{ am.hidden=true; go({name:'profile'}); }; }
+  { const pb=document.getElementById('profilebtn'); if(pb)pb.onclick=()=>{ am.hidden=true; pfScroll=0; go({name:'profile'}); }; }
   if(isAdmin()){ const ab=document.getElementById('adminbtn'); if(ab)ab.onclick=()=>{ am.hidden=true; window.open('admin.html','_blank'); }; }
 }
 function renderLogin(){ app.innerHTML='<div class="login"><div class="big pb">'+pokeballSVG('#ff5a6a')+'</div>'
@@ -744,6 +752,7 @@ function openBioEdit(){
   };
   setTimeout(()=>ta.focus(),60);
 }
+let pfScroll=0; // posição horizontal do carrossel de destaques, preservada entre re-renders
 function renderProfile(){
   setBg(bgDash()); setArt('');
   const favs=SETS.filter(s=>favorites.has(s.id));
@@ -770,6 +779,7 @@ function renderProfile(){
       +'<div class="m"><div class="mk">Valor</div><div class="mv tnum">'+money(grand)+'</div></div></div>'
     +'</div>';
 
+  html+='<div class="pf-body">';
   html+='<div class="pf-sec">★ Em destaque'+(favs.length>hi.length?'<button class="mn" id="pfall">ver todas</button>':'')+'</div>';
   if(hi.length){
     html+='<div class="pf-rail">'+hi.map(s=>{ const t=s.totalSlots||0,o=(owned[s.id]||new Set()).size,pct=t?Math.round(o/t*100):0;
@@ -792,12 +802,14 @@ function renderProfile(){
     +'<div class="vhero"><div class="lbl">Estimado total</div><div class="val tnum">'+money(grand)+'<small>'+(currency==='BRL'?'BRL · aprox.':'USD · mercado')+'</small></div>'
     +'<div class="stats"><div class="stat"><b class="tnum">'+vars.toLocaleString('pt-BR')+'</b><span>variações</span></div><div class="stat"><b class="tnum">'+favs.length+'</b><span>coleções</span></div><div class="stat"><b class="tnum">'+done+'</b><span>completas</span></div></div></div>';
 
-  html+='</div>';
+  html+='</div></div>';
   app.innerHTML=html;
   document.getElementById('pfback').onclick=()=>go({name:'dash'});
   document.getElementById('pfbio').onclick=openBioEdit;
   const all=document.getElementById('pfall'); if(all)all.onclick=()=>go({name:'dash'});
   app.querySelectorAll('.pfcard').forEach(c=>c.onclick=()=>go({name:'set',sid:c.dataset.sid}));
+  // preserva a rolagem do carrossel de destaques entre re-renders (snapshot/câmbio re-renderizam a tela e zeravam a posição)
+  const rail=app.querySelector('.pf-rail'); if(rail){ rail.scrollLeft=pfScroll; rail.addEventListener('scroll',()=>{ pfScroll=rail.scrollLeft; },{passive:true}); }
 }
 
 // Painel de uso (admin): vive em admin.html, página separada, pra não rodar o get() da coleção inteira junto da persistência (era o que disparava o assert "Unexpected state").
