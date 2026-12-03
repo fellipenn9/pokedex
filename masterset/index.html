@@ -378,6 +378,11 @@ button{font-family:inherit}
 .pf-tile .s{color:var(--dim);font-size:.66rem;margin-top:5px}.pf-tile .s b{color:var(--text)}
 @media(max-width:560px){.pf-rail{margin:0 -13px;padding:0 13px 6px}.pf-tiles{gap:8px}}
 .pf-body{min-width:0}
+.pf-railwrap{position:relative}
+.railnav{position:absolute;top:calc(50% - 3px);transform:translateY(-50%);z-index:3;width:34px;height:34px;border-radius:50%;border:1px solid var(--line2);background:var(--surface);color:var(--text);font-size:1.25rem;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 3px 12px rgba(0,0,0,.28)}
+.railnav:hover{border-color:var(--accent);color:var(--accent)}
+.railnav.prev{left:-4px}.railnav.next{right:-4px}
+@media(hover:none),(max-width:560px){.railnav{display:none!important}}
 /* Desktop/web: aproveita a largura — cabeçalho vira cartão fixo à esquerda e o conteúdo fica à direita, reduzindo a altura esticada. */
 @media(min-width:900px){
   .pf{max-width:1060px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:34px;align-items:start}
@@ -782,11 +787,11 @@ function renderProfile(){
   html+='<div class="pf-body">';
   html+='<div class="pf-sec">★ Em destaque'+(favs.length>hi.length?'<button class="mn" id="pfall">ver todas</button>':'')+'</div>';
   if(hi.length){
-    html+='<div class="pf-rail">'+hi.map(s=>{ const t=s.totalSlots||0,o=(owned[s.id]||new Set()).size,pct=t?Math.round(o/t*100):0;
+    html+='<div class="pf-railwrap"><button class="railnav prev" id="pfprev" aria-label="Anterior">‹</button><div class="pf-rail">'+hi.map(s=>{ const t=s.totalSlots||0,o=(owned[s.id]||new Set()).size,pct=t?Math.round(o/t*100):0;
       return '<div class="pfcard" data-sid="'+esc(s.id)+'"><div class="emb">'+pfEmb(s)+'</div>'
         +'<div class="nm">'+esc(nameOf(s))+'</div><div class="sub">'+esc(s.seriesName||s.namePt||'Coleção')+' · '+(s.total||s.printedTotal||0)+'</div>'
         +'<div class="tk"><i style="width:'+pct+'%"></i></div>'
-        +'<div class="pr"><b>'+money(values[s.id]||0)+'</b><span>'+pct+'%</span></div></div>'; }).join('')+'</div>';
+        +'<div class="pr"><b>'+money(values[s.id]||0)+'</b><span>'+pct+'%</span></div></div>'; }).join('')+'</div><button class="railnav next" id="pfnext" aria-label="Próximo">›</button></div>';
   } else {
     html+='<div class="empty">Você ainda não acompanha nenhuma coleção.<br>Toque em <b>+ Adicionar</b> no início para começar.</div>';
   }
@@ -809,7 +814,19 @@ function renderProfile(){
   const all=document.getElementById('pfall'); if(all)all.onclick=()=>go({name:'dash'});
   app.querySelectorAll('.pfcard').forEach(c=>c.onclick=()=>go({name:'set',sid:c.dataset.sid}));
   // preserva a rolagem do carrossel de destaques entre re-renders (snapshot/câmbio re-renderizam a tela e zeravam a posição)
-  const rail=app.querySelector('.pf-rail'); if(rail){ rail.scrollLeft=pfScroll; rail.addEventListener('scroll',()=>{ pfScroll=rail.scrollLeft; },{passive:true}); }
+  const rail=app.querySelector('.pf-rail');
+  if(rail){
+    rail.scrollLeft=pfScroll;
+    const prev=document.getElementById('pfprev'), next=document.getElementById('pfnext');
+    const upd=()=>{ const max=rail.scrollWidth-rail.clientWidth-1, noOverflow=rail.scrollWidth<=rail.clientWidth+2;
+      if(prev)prev.style.display=(noOverflow||rail.scrollLeft<=0)?'none':'';
+      if(next)next.style.display=(noOverflow||rail.scrollLeft>=max)?'none':''; };
+    rail.addEventListener('scroll',()=>{ pfScroll=rail.scrollLeft; upd(); },{passive:true});
+    const step=()=>Math.max(200,Math.round(rail.clientWidth*0.8));
+    if(prev)prev.onclick=()=>rail.scrollBy({left:-step(),behavior:'smooth'});
+    if(next)next.onclick=()=>rail.scrollBy({left:step(),behavior:'smooth'});
+    upd();
+  }
 }
 
 // Painel de uso (admin): vive em admin.html, página separada, pra não rodar o get() da coleção inteira junto da persistência (era o que disparava o assert "Unexpected state").
