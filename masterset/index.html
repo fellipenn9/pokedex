@@ -585,7 +585,7 @@ function rebuildSets(){ const u=(userColls||[]).map(userCollEntry); SETS=STATIC_
 async function loadSetData(sid){ if(setDataCache[sid])return setDataCache[sid];
   const meta=byId[sid];
   if(meta&&meta.userGen){ const d=await fetchUserColl(meta); setDataCache[sid]=d; return d; }
-  const d=await(await fetch('data/'+sid+'.json?v=19')).json(); setDataCache[sid]=d; return d; }
+  const d=await(await fetch('data/'+sid+'.json?v=20')).json(); setDataCache[sid]=d; return d; }
 
 // ----- coleções self-service (buscadas ao vivo na pokemontcg.io) -----
 function ptcgQuery(kind,query){ if(kind==='artist')return 'artist:"'+query+'"'; if(kind==='type')return 'types:'+query; return '('+String(query).split(',').map(s=>s.trim()).filter(Boolean).map(n=>'name:"'+n+'"').join(' OR ')+')'; }
