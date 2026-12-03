@@ -344,6 +344,39 @@ button{font-family:inherit}
 .cm-val{margin-top:14px;color:var(--dim);font-size:.85rem}.cm-val b{color:var(--gold);font-size:1.05rem}
 .c-img,.c-name,.pk-img,.trow .tnm{cursor:pointer}
 @media(max-width:600px){.cm-box{flex-direction:column;max-height:94vh}.cm-img{flex:none;max-height:44vh}}
+/* ---- perfil ---- */
+.pf{max-width:760px;margin:0 auto}
+.pf-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;padding:8px 0 2px}
+.pf-avatar{position:relative;overflow:hidden;width:104px;height:104px;border-radius:50%;border:4px solid var(--surface);box-shadow:0 0 0 2px var(--accent);background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:2.1rem;font-weight:800;color:#fff}
+.pf-avatar img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.pf-name{font-size:1.7rem;font-weight:800;margin-top:13px}
+.pf-handle{color:var(--dim);font-size:.9rem;margin-top:1px}
+.pf-bio{color:var(--dim);font-size:.9rem;max-width:460px;line-height:1.5;margin-top:11px}
+.pf-bio .ed{background:none;border:0;color:var(--accent2);font-weight:800;font-size:.82rem;cursor:pointer;margin-left:5px}
+.pf-meta{display:flex;width:100%;max-width:460px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px 4px;margin-top:16px}
+.pf-meta .m{flex:1;text-align:center;position:relative}
+.pf-meta .m+.m::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);height:58%;width:1px;background:var(--line)}
+.pf-meta .mk{color:var(--dim);font-size:.72rem}.pf-meta .mv{font-weight:800;margin-top:3px}
+.pf-sec{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;font-weight:800;color:var(--dim);margin:24px 2px 12px;display:flex;align-items:center;gap:8px}
+.pf-sec .mn{margin-left:auto;color:var(--accent2);font-weight:800;font-size:.74rem;text-transform:none;letter-spacing:0;background:none;border:0;cursor:pointer}
+.pf-rail{display:flex;gap:11px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.pf-rail::-webkit-scrollbar{height:0}
+.pfcard{scroll-snap-align:start;flex:0 0 172px;background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:13px;cursor:pointer;transition:border-color .12s,transform .12s}
+.pfcard:hover{border-color:var(--line2);transform:translateY(-2px)}
+.pfcard .emb{width:42px;height:42px;margin-bottom:9px}
+.pfcard .emb svg,.pfcard .emb img{width:100%;height:100%;object-fit:contain}
+.pfcard .nm{font-weight:800;font-size:.92rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfcard .sub{color:var(--dim);font-size:.7rem;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfcard .tk{height:6px;border-radius:999px;background:var(--track);margin-top:11px;overflow:hidden}
+.pfcard .tk i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--gold))}
+.pfcard .pr{display:flex;justify-content:space-between;margin-top:7px;font-size:.72rem}
+.pfcard .pr b{color:var(--gold)}.pfcard .pr span{color:var(--dim)}
+.pf-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.pf-tile{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:15px 11px;text-align:center}
+.pf-tile .v{font-size:1.4rem;font-weight:800}
+.pf-tile .k{color:var(--dim);font-size:.74rem;margin-top:2px}
+.pf-tile .s{color:var(--dim);font-size:.66rem;margin-top:5px}.pf-tile .s b{color:var(--text)}
+@media(max-width:560px){.pf-rail{margin:0 -13px;padding:0 13px 6px}.pf-tiles{gap:8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -406,7 +439,7 @@ const TYPEPT={Grass:'Planta',Fire:'Fogo',Water:'Água',Lightning:'Elétrico',Psy
 const VF_ORDER=[['normal','Normal'],['holofoil','Holo'],['reverseHolofoil','Reverse Holo'],['energyPattern','Reverse · Energia']];
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
-let user=null, SETS=[], STATIC_SETS=[], userColls=[], customMeta={}, byId={}, favorites=new Set(), owned={}, values={}, view={name:'dash'}, setDataCache={}, SERIES_BG={};
+let user=null, SETS=[], STATIC_SETS=[], userColls=[], customMeta={}, byId={}, favorites=new Set(), owned={}, values={}, view={name:'dash'}, setDataCache={}, SERIES_BG={}, profileMeta={};
 const ADMIN_EMAIL='fellipenn9@gmail.com';
 function isAdmin(){ return !!user && (user.email||'').toLowerCase()===ADMIN_EMAIL; }
 const app=document.getElementById('app'), toastEl=document.getElementById('toast');
@@ -468,6 +501,7 @@ auth.onAuthStateChanged(async(u)=>{
     favorites=new Set(d.masterFavorites||[]);
     owned={}; const ms=d.masterSets||{}; for(const sid in ms)owned[sid]=new Set(ms[sid]||[]);
     values=d.masterValues||{};
+    profileMeta={firstSeen:d.firstSeen,visits:+d.visits||0,bio:d.bio||''}; // alimenta a tela de perfil
     userColls=Array.isArray(d.userCollections)?d.userCollections:[]; customMeta=(d.customMeta&&typeof d.customMeta==='object')?d.customMeta:{}; rebuildSets();
     cacheLocal();
     // dentro de uma coleção NÃO re-renderiza (o clique já atualizou a UI e
@@ -484,6 +518,7 @@ function renderUserbox(){
     +'<div class="curseg"><button class="cs'+(currency==='USD'?' on':'')+'" data-cur="USD">US$</button><button class="cs'+(currency==='BRL'?' on':'')+'" data-cur="BRL">R$</button></div>'
     +'<div class="acctwrap"><button class="acctbtn" id="acctbtn">'+av+'<span class="nm">'+first+'</span><span class="cv">▾</span></button>'
     +'<div class="acctmenu" id="acctmenu" hidden><div class="am-head">'+av+'<div><div class="am-nm">'+esc(user.displayName||first)+'</div><div class="am-em">'+esc(user.email||'')+'</div></div></div>'
+    +'<button class="am-item" id="profilebtn">👤 Meu perfil</button>'
     +(isAdmin()?'<button class="am-item" id="adminbtn">📊 Painel de uso</button>':'')
     +'<button class="am-item danger" id="logout">⎋ Sair</button></div></div>';
   document.getElementById('themebtn').onclick=()=>setTheme(theme==='light'?'dark':'light');
@@ -491,6 +526,7 @@ function renderUserbox(){
   const am=document.getElementById('acctmenu');
   document.getElementById('acctbtn').onclick=e=>{ e.stopPropagation(); am.hidden=!am.hidden; if(!am.hidden){ const close=()=>{am.hidden=true;document.removeEventListener('click',close);}; setTimeout(()=>document.addEventListener('click',close),0); } };
   document.getElementById('logout').onclick=()=>auth.signOut();
+  { const pb=document.getElementById('profilebtn'); if(pb)pb.onclick=()=>{ am.hidden=true; go({name:'profile'}); }; }
   if(isAdmin()){ const ab=document.getElementById('adminbtn'); if(ab)ab.onclick=()=>{ am.hidden=true; window.open('admin.html','_blank'); }; }
 }
 function renderLogin(){ app.innerHTML='<div class="login"><div class="big pb">'+pokeballSVG('#ff5a6a')+'</div>'
@@ -684,8 +720,83 @@ function openBuilder(){
   draw();
 }
 
-async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); }
+async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); else if(view.name==='profile')renderProfile(); }
 function go(v){ view=v; render(); window.scrollTo(0,0); }
+
+// ---------- perfil ----------
+function pfEmb(s){ if(!s)return ''; if(s.custom)return collIcon(s); if(s.sym64)return '<img src="'+s.sym64+'" alt="">'; return collIcon(s); }
+function openBioEdit(){
+  const m=document.createElement('div'); m.className='bmodal on'; document.body.appendChild(m);
+  m.innerHTML='<div class="bm-box"><div class="bm-head"><h3>Editar bio</h3><button class="bm-x" id="bmx">✕</button></div>'
+    +'<div class="bm-field"><label>Bio <small style="color:var(--dim);font-weight:400">— aparece no seu perfil</small></label>'
+    +'<textarea id="bioInput" maxlength="120" rows="3" placeholder="Ex.: Focado na linha Mareep. Caçando reverse holos." style="width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--surface2);color:var(--text);font:inherit;resize:none">'+esc(profileMeta.bio||'')+'</textarea>'
+    +'<div style="text-align:right;color:var(--dim);font-size:.72rem;margin-top:5px"><span id="bioCount">0</span>/120</div></div>'
+    +'<div class="bm-foot"><button class="btn ghost" id="biocancel">Cancelar</button><button class="btn primary" id="biosave">Salvar</button></div></div>';
+  const ta=m.querySelector('#bioInput'), cc=m.querySelector('#bioCount');
+  const upd=()=>cc.textContent=ta.value.length; ta.addEventListener('input',upd); upd();
+  const close=()=>m.remove();
+  m.querySelector('#bmx').onclick=close; m.querySelector('#biocancel').onclick=close; m.onclick=e=>{ if(e.target===m)close(); };
+  m.querySelector('#biosave').onclick=async()=>{
+    const v=ta.value.trim(); profileMeta.bio=v; close(); renderProfile();
+    try{ await ref().set({bio:v},{merge:true}); toast('Bio salva'); }catch(e){ toast('Falha ao salvar a bio'); }
+  };
+  setTimeout(()=>ta.focus(),60);
+}
+function renderProfile(){
+  setBg(bgDash()); setArt('');
+  const favs=SETS.filter(s=>favorites.has(s.id));
+  // cartas distintas (ignora variações e repetições do mesmo cardId entre coleções)
+  const distinct=new Set();
+  for(const sid in owned){ const st=owned[sid]; if(st&&st.forEach)st.forEach(k=>distinct.add(String(k).split('|')[0])); }
+  let done=0, near=0, grand=0, vars=0;
+  favs.forEach(s=>{ const t=s.totalSlots||0, o=(owned[s.id]||new Set()).size; grand+=(values[s.id]||0); vars+=o; if(t){ if(o>=t)done++; else if(o/t>near)near=o/t; } });
+  const nearPct=Math.round(near*100);
+  const dn=user.displayName||(user.email||'').split('@')[0]||'Treinador';
+  const handle='@'+((user.email||'').split('@')[0]||'treinador');
+  const initials=(dn.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase();
+  const av='<div class="pf-avatar">'+esc(initials)+(user.photoURL?'<img src="'+esc(user.photoURL)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</div>';
+  let joined='—'; try{ const d=profileMeta.firstSeen&&profileMeta.firstSeen.toDate?profileMeta.firstSeen.toDate():null; if(d)joined=MES[d.getMonth()]+' '+d.getFullYear(); }catch(e){}
+  const bio=profileMeta.bio||'';
+  const hi=favs.slice().sort((a,b)=>(values[b.id]||0)-(values[a.id]||0)).slice(0,10);
+
+  let html='<button class="backbtn" id="pfback">‹ Início</button><div class="pf">';
+  html+='<div class="pf-head">'+av
+    +'<div class="pf-name">'+esc(dn)+'</div><div class="pf-handle">'+esc(handle)+'</div>'
+    +'<div class="pf-bio">'+(bio?esc(bio):'<span style="opacity:.8">Sem bio ainda.</span>')+'<button class="ed" id="pfbio">'+(bio?'editar':'adicionar')+'</button></div>'
+    +'<div class="pf-meta"><div class="m"><div class="mk">Entrou</div><div class="mv">'+joined+'</div></div>'
+      +'<div class="m"><div class="mk">Coleções</div><div class="mv tnum">'+favs.length+'</div></div>'
+      +'<div class="m"><div class="mk">Valor</div><div class="mv tnum">'+money(grand)+'</div></div></div>'
+    +'</div>';
+
+  html+='<div class="pf-sec">★ Em destaque'+(favs.length>hi.length?'<button class="mn" id="pfall">ver todas</button>':'')+'</div>';
+  if(hi.length){
+    html+='<div class="pf-rail">'+hi.map(s=>{ const t=s.totalSlots||0,o=(owned[s.id]||new Set()).size,pct=t?Math.round(o/t*100):0;
+      return '<div class="pfcard" data-sid="'+esc(s.id)+'"><div class="emb">'+pfEmb(s)+'</div>'
+        +'<div class="nm">'+esc(nameOf(s))+'</div><div class="sub">'+esc(s.seriesName||s.namePt||'Coleção')+' · '+(s.total||s.printedTotal||0)+'</div>'
+        +'<div class="tk"><i style="width:'+pct+'%"></i></div>'
+        +'<div class="pr"><b>'+money(values[s.id]||0)+'</b><span>'+pct+'%</span></div></div>'; }).join('')+'</div>';
+  } else {
+    html+='<div class="empty">Você ainda não acompanha nenhuma coleção.<br>Toque em <b>+ Adicionar</b> no início para começar.</div>';
+  }
+
+  html+='<div class="pf-sec">Resumo</div>'
+    +'<div class="pf-tiles">'
+    +'<div class="pf-tile"><div class="v tnum">'+distinct.size.toLocaleString('pt-BR')+'</div><div class="k">Cartas</div><div class="s">distintas</div></div>'
+    +'<div class="pf-tile"><div class="v tnum">'+favs.length+'</div><div class="k">Coleções</div><div class="s">no seu radar</div></div>'
+    +'<div class="pf-tile"><div class="v tnum">'+done+'</div><div class="k">Completas</div><div class="s">'+((done<favs.length&&nearPct>0)?'mais perto: <b>'+nearPct+'%</b>':'—')+'</div></div>'
+    +'</div>';
+
+  html+='<div class="pf-sec">Valor da coleção</div>'
+    +'<div class="vhero"><div class="lbl">Estimado total</div><div class="val tnum">'+money(grand)+'<small>'+(currency==='BRL'?'BRL · aprox.':'USD · mercado')+'</small></div>'
+    +'<div class="stats"><div class="stat"><b class="tnum">'+vars.toLocaleString('pt-BR')+'</b><span>variações</span></div><div class="stat"><b class="tnum">'+favs.length+'</b><span>coleções</span></div><div class="stat"><b class="tnum">'+done+'</b><span>completas</span></div></div></div>';
+
+  html+='</div>';
+  app.innerHTML=html;
+  document.getElementById('pfback').onclick=()=>go({name:'dash'});
+  document.getElementById('pfbio').onclick=openBioEdit;
+  const all=document.getElementById('pfall'); if(all)all.onclick=()=>go({name:'dash'});
+  app.querySelectorAll('.pfcard').forEach(c=>c.onclick=()=>go({name:'set',sid:c.dataset.sid}));
+}
 
 // Painel de uso (admin): vive em admin.html, página separada, pra não rodar o get() da coleção inteira junto da persistência (era o que disparava o assert "Unexpected state").
 
