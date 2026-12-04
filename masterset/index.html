@@ -553,7 +553,12 @@ const app=document.getElementById('app'), toastEl=document.getElementById('toast
 function toast(m){ toastEl.textContent=m; toastEl.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>toastEl.classList.remove('on'),1900); }
 // Enquanto o usuário digita num campo do app, adia re-renders de 2º plano (cotação,
 // snapshot) — senão o app.innerHTML é reconstruído e o input (e o teclado) some.
-function isTypingInApp(){ const a=document.activeElement; return !!a && (a.tagName==='INPUT'||a.tagName==='TEXTAREA') && app.contains(a); }
+// Usa uma flag via focusin/focusout porque no mobile o document.activeElement às vezes
+// não reflete o input focado enquanto o teclado está aberto.
+let _appInputFocused=false;
+document.addEventListener('focusin',e=>{ const t=e.target; _appInputFocused=!!t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA')&&app.contains(t); });
+document.addEventListener('focusout',e=>{ if(app.contains(e.target))_appInputFocused=false; });
+function isTypingInApp(){ if(_appInputFocused)return true; const a=document.activeElement; return !!a && (a.tagName==='INPUT'||a.tagName==='TEXTAREA') && app.contains(a); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function nameOf(s){ if(!s)return ''; const ov=customMeta[s.id]; if(ov&&ov.name)return ov.name; return s.namePt||s.name; }
 let currency=(function(){try{return localStorage.getItem('ms_cur')||'USD';}catch(e){return 'USD';}})();
@@ -1035,16 +1040,15 @@ async function removeFriend(uid){ const batch=db.batch();
 function renderAmigos(){
   setBg(bgDash()); setArt('');
   if(!myHandle){
+    // o input vive num MODAL (fora do #app), imune a re-render de 2º plano — no mobile
+    // a tela era reconstruída enquanto digitava e o teclado/campo sumia.
     app.innerHTML='<button class="backbtn" id="aback">‹ Início</button>'
       +'<div class="amg"><div class="amg-hero"><div class="ic">👥</div><h2>Amigos</h2>'
       +'<p>Escolha seu <b>@usuário</b> para seus amigos te encontrarem — sem expor seu e-mail.</p>'
-      +'<div class="hrow"><span class="at">@</span><input id="hinput" maxlength="20" placeholder="seunome" autocomplete="off" autocapitalize="off"></div>'
-      +'<div class="hmsg" id="hmsg"></div><button class="btn primary" id="hsave">Confirmar @usuário</button></div></div>';
+      +'<button class="btn primary" id="hopen">Escolher @usuário</button></div></div>';
     document.getElementById('aback').onclick=()=>go({name:'dash'});
-    const inp=document.getElementById('hinput'), save=document.getElementById('hsave'), msg=document.getElementById('hmsg');
-    inp.addEventListener('input',()=>{ const h=normalizeHandle(inp.value); msg.textContent=(inp.value&&!h)?'3–20 caracteres: letras, números ou _':''; });
-    save.onclick=async()=>{ save.disabled=true; msg.textContent=''; try{ await claimHandle(inp.value); toast('@'+myHandle+' é seu!'); renderAmigos(); }catch(e){ msg.textContent=e.message||'Falha'; save.disabled=false; } };
-    inp.onkeydown=e=>{ if(e.key==='Enter')save.click(); }; setTimeout(()=>inp.focus(),60);
+    document.getElementById('hopen').onclick=()=>openHandleModal();
+    if(!renderAmigos._auto){ renderAmigos._auto=true; setTimeout(openHandleModal,140); }
     return;
   }
   let html='<button class="backbtn" id="aback">‹ Início</button><div class="amg">';
@@ -1090,14 +1094,18 @@ function renderAmigos(){
   app.querySelectorAll('[data-remove]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); if(confirm('Remover este amigo? Vocês dois deixam de ver o perfil um do outro.'))removeFriend(b.dataset.remove); });
   updateBadges();
 }
-function openHandleModal(){ const m=document.createElement('div'); m.className='bmodal on'; document.body.appendChild(m);
-  m.innerHTML='<div class="bm-box"><div class="bm-head"><h3>Seu @usuário</h3><button class="bm-x" id="bx">✕</button></div>'
-    +'<div class="hrow"><span class="at">@</span><input id="hinput2" maxlength="20" value="'+esc(myHandle||'')+'" autocomplete="off" autocapitalize="off"></div><div class="hmsg" id="hmsg2"></div>'
+function openHandleModal(){ if(document.getElementById('hmodal'))return; const first=!myHandle;
+  const m=document.createElement('div'); m.className='bmodal on'; m.id='hmodal'; document.body.appendChild(m);
+  m.innerHTML='<div class="bm-box"><div class="bm-head"><h3>'+(first?'Escolha seu @usuário':'Seu @usuário')+'</h3><button class="bm-x" id="bx">✕</button></div>'
+    +(first?'<p class="bm-note">É assim que seus amigos te encontram — sem expor seu e-mail. 3–20 caracteres: letras, números ou _.</p>':'')
+    +'<div class="hrow"><span class="at">@</span><input id="hinput2" maxlength="20" placeholder="seunome" value="'+esc(myHandle||'')+'" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div><div class="hmsg" id="hmsg2"></div>'
     +'<div class="bm-foot"><button class="btn ghost" id="hc">Cancelar</button><button class="btn primary" id="hs">Salvar</button></div></div>';
   const close=()=>m.remove(); m.querySelector('#bx').onclick=close; m.querySelector('#hc').onclick=close; m.onclick=e=>{ if(e.target===m)close(); };
-  const inp=m.querySelector('#hinput2'), msg=m.querySelector('#hmsg2');
-  m.querySelector('#hs').onclick=async()=>{ try{ await claimHandle(inp.value); close(); toast('@'+myHandle+' salvo'); renderAmigos(); }catch(e){ msg.textContent=e.message||'Falha'; } };
-  setTimeout(()=>inp.focus(),60); }
+  const inp=m.querySelector('#hinput2'), msg=m.querySelector('#hmsg2'), save=m.querySelector('#hs');
+  inp.addEventListener('input',()=>{ const h=normalizeHandle(inp.value); msg.textContent=(inp.value&&!h)?'3–20 caracteres: letras, números ou _':''; });
+  save.onclick=async()=>{ save.disabled=true; msg.textContent=''; try{ await claimHandle(inp.value); close(); toast('@'+myHandle+' salvo'); renderAmigos(); }catch(e){ msg.textContent=e.message||'Falha'; save.disabled=false; } };
+  inp.onkeydown=e=>{ if(e.key==='Enter')save.click(); };
+  setTimeout(()=>inp.focus(),80); }
 function openPrivacyModal(){ const favs=SETS.filter(s=>favorites.has(s.id)&&!s.custom);
   const m=document.createElement('div'); m.className='bmodal on'; document.body.appendChild(m);
   m.innerHTML='<div class="bm-box"><div class="bm-head"><h3>🔒 Privacidade das coleções</h3><button class="bm-x" id="bx">✕</button></div>'
