@@ -410,7 +410,7 @@ button{font-family:inherit}
 .drawer .seg button{flex:1;background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px;font:inherit;font-weight:700;cursor:pointer}
 .drawer .seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
 .drawer .grow{flex:1}
-@media(max-width:899px){ .botnav{display:flex} body{padding-bottom:80px} }
+@media(max-width:899px){ .botnav{display:flex} body{padding-bottom:80px} .scrollfab{bottom:calc(84px + env(safe-area-inset-bottom,0px))} }
 /* Desktop/web: aproveita a largura — cabeçalho vira cartão fixo à esquerda e o conteúdo fica à direita, reduzindo a altura esticada. */
 @media(min-width:900px){
   .pf{max-width:1060px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:34px;align-items:start}
