@@ -383,6 +383,34 @@ button{font-family:inherit}
 .railnav:hover{border-color:var(--accent);color:var(--accent)}
 .railnav.prev{left:-4px}.railnav.next{right:-4px}
 @media(hover:none),(max-width:560px){.railnav{display:none!important}}
+/* ===== casca de app: barra inferior (mobile) + menu lateral ===== */
+.botnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:none;align-items:center;justify-content:space-around;background:var(--surface);border-top:1px solid var(--line);padding:7px 6px calc(7px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.18)}
+.botnav button{flex:1;background:none;border:0;color:var(--dim);display:grid;place-items:center;gap:3px;font:inherit;font-size:.6rem;font-weight:700;cursor:pointer;padding:3px 0;min-width:0}
+.botnav button svg{width:22px;height:22px}
+.botnav button.on{color:var(--accent)}
+.botnav .center{flex:0 0 auto}
+.botnav .center .av{width:46px;height:46px;border-radius:50%;margin-top:-22px;border:3px solid var(--surface);background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#fff;font-weight:800;font-size:1rem;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.botnav .center .av img{width:100%;height:100%;object-fit:cover}
+.botnav .center.on .av{box-shadow:0 0 0 3px var(--accent),0 3px 10px rgba(0,0,0,.3)}
+.scrim{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.5);opacity:0;transition:opacity .2s}
+.scrim.open{opacity:1}
+.drawer{position:fixed;top:0;bottom:0;right:0;z-index:46;width:82%;max-width:320px;background:var(--surface);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .22s ease;padding:18px 15px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.drawer.open{transform:none}
+.drawer .dh{display:flex;align-items:center;gap:11px;padding:2px 4px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.drawer .dh .av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#fff;font-weight:800;overflow:hidden;flex:0 0 auto}
+.drawer .dh .av img{width:100%;height:100%;object-fit:cover}
+.drawer .dh .nm{font-weight:800;line-height:1.15}.drawer .dh .em{color:var(--dim);font-size:.75rem;word-break:break-all}
+.drawer .mi{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;color:var(--text);font:inherit;font-weight:700;font-size:.94rem;padding:12px 8px;border-radius:11px;cursor:pointer;text-align:left}
+.drawer .mi:hover{background:var(--bg2)}
+.drawer .mi svg{width:20px;height:20px;color:var(--dim);flex:0 0 auto}
+.drawer .mi.danger{color:#ff6b7a}.drawer .mi.danger svg{color:#ff6b7a}
+.drawer .mi .soon{margin-left:auto;font-size:.6rem;font-weight:800;color:var(--dim);background:var(--bg2);border:1px solid var(--line);padding:2px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.03em}
+.drawer .dsec{font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);font-weight:800;margin:14px 8px 5px}
+.drawer .seg{display:flex;gap:6px;padding:2px 8px}
+.drawer .seg button{flex:1;background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px;font:inherit;font-weight:700;cursor:pointer}
+.drawer .seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
+.drawer .grow{flex:1}
+@media(max-width:899px){ .botnav{display:flex} body{padding-bottom:80px} }
 /* Desktop/web: aproveita a largura — cabeçalho vira cartão fixo à esquerda e o conteúdo fica à direita, reduzindo a altura esticada. */
 @media(min-width:900px){
   .pf{max-width:1060px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:34px;align-items:start}
@@ -398,6 +426,9 @@ button{font-family:inherit}
 <div id="bgart"></div>
 <div class="topbar"><div class="brand"><img class="brandlogo" src="icons/icone_app/smartphone.png" alt=""> Master<b>Sets</b></div><div class="sp"></div><div id="userbox"></div></div>
 <div class="wrap"><div id="app"><div class="loading">Carregando…</div></div></div>
+<nav class="botnav" id="botnav" hidden></nav>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden></aside>
 <div class="toast" id="toast"></div>
 <div class="scrollfab" id="scrollfab">
   <button id="fab-top" title="Voltar ao topo" aria-label="Voltar ao topo">▲</button>
@@ -526,7 +557,7 @@ auth.onAuthStateChanged(async(u)=>{
 });
 function renderUserbox(){
   const b=document.getElementById('userbox');
-  if(!user){ b.innerHTML=''; return; }
+  if(!user){ b.innerHTML=''; const bn=document.getElementById('botnav'); if(bn)bn.hidden=true; closeDrawer(); return; }
   const first=esc((user.displayName||user.email||'').split(' ')[0]);
   const av='<img class="avatar" src="'+esc(user.photoURL||'')+'" referrerpolicy="no-referrer" alt="" onerror="this.style.visibility=\'hidden\'">';
   b.innerHTML='<button class="iconbtn" id="themebtn" title="Tema claro/escuro">'+(theme==='light'?'🌙':'☀️')+'</button>'
@@ -543,6 +574,57 @@ function renderUserbox(){
   document.getElementById('logout').onclick=()=>auth.signOut();
   { const pb=document.getElementById('profilebtn'); if(pb)pb.onclick=()=>{ am.hidden=true; pfScroll=0; go({name:'profile'}); }; }
   if(isAdmin()){ const ab=document.getElementById('adminbtn'); if(ab)ab.onclick=()=>{ am.hidden=true; window.open('admin.html','_blank'); }; }
+  buildNav();
+}
+// ---------- casca de app: barra inferior (mobile) + menu lateral ----------
+function ic(p){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'; }
+function avInnerHTML(){ return user&&user.photoURL ? '<img src="'+esc(user.photoURL)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">' : esc((((user&&(user.displayName||user.email))||'?')[0]||'?').toUpperCase()); }
+function setNavActive(){ const bn=document.getElementById('botnav'); if(!bn)return; bn.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on', b.dataset.nav===view.name)); }
+function openDrawer(){ const dr=document.getElementById('drawer'),sc=document.getElementById('scrim'); if(!dr||!sc)return; dr.hidden=false; sc.hidden=false; requestAnimationFrame(()=>{ dr.classList.add('open'); sc.classList.add('open'); }); }
+function closeDrawer(){ const dr=document.getElementById('drawer'),sc=document.getElementById('scrim'); if(!dr||!sc)return; dr.classList.remove('open'); sc.classList.remove('open'); setTimeout(()=>{ if(dr&&!dr.classList.contains('open')){ dr.hidden=true; sc.hidden=true; } },230); }
+function buildNav(){
+  if(!user)return;
+  const bn=document.getElementById('botnav'); if(!bn)return;
+  bn.hidden=false;
+  bn.innerHTML=
+     '<button data-nav="dash">'+ic('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/>')+'<span>Início</span></button>'
+    +'<button data-nav="browse">'+ic('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')+'<span>Explorar</span></button>'
+    +'<button class="center" data-nav="profile" aria-label="Meu perfil"><div class="av">'+avInnerHTML()+'</div></button>'
+    +'<button data-nav="amigos">'+ic('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a4 4 0 0 0 0-6M22 21a6 6 0 0 0-5-6"/>')+'<span>Amigos</span></button>'
+    +'<button data-nav="menu">'+ic('<path d="M4 7h16M4 12h16M4 17h16"/>')+'<span>Menu</span></button>';
+  bn.querySelectorAll('[data-nav]').forEach(btn=>btn.onclick=()=>{
+    const n=btn.dataset.nav;
+    if(n==='amigos'){ toast('👥 Amigos chega em breve'); return; }
+    if(n==='menu'){ openDrawer(); return; }
+    if(n==='profile')pfScroll=0;
+    if(view.name!==n)go({name:n});
+  });
+  buildDrawer();
+  setNavActive();
+}
+function buildDrawer(){
+  const dr=document.getElementById('drawer'); if(!dr||!user)return;
+  const wasOpen=dr.classList.contains('open');
+  const first=esc(user.displayName||(user.email||'').split('@')[0]||'Treinador');
+  dr.innerHTML=
+     '<div class="dh"><div class="av">'+avInnerHTML()+'</div><div><div class="nm">'+first+'</div><div class="em">'+esc(user.email||'')+'</div></div></div>'
+    +'<button class="mi" data-go="profile">'+ic('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>')+' Meu perfil</button>'
+    +'<button class="mi" data-amigos="1">'+ic('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a4 4 0 0 0 0-6M22 21a6 6 0 0 0-5-6"/>')+' Amigos <span class="soon">em breve</span></button>'
+    +(isAdmin()?'<button class="mi" data-admin="1">'+ic('<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>')+' Painel de uso</button>':'')
+    +'<div class="dsec">Aparência</div>'
+    +'<div class="seg" id="drtheme"><button data-th="light"'+(theme==='light'?' class="on"':'')+'>☀️ Claro</button><button data-th="dark"'+(theme==='dark'?' class="on"':'')+'>🌙 Escuro</button></div>'
+    +'<div class="dsec">Moeda</div>'
+    +'<div class="seg" id="drcur"><button data-cur="USD"'+(currency==='USD'?' class="on"':'')+'>US$</button><button data-cur="BRL"'+(currency==='BRL'?' class="on"':'')+'>R$</button></div>'
+    +'<div class="grow"></div>'
+    +'<button class="mi danger" data-logout="1">'+ic('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>')+' Sair</button>';
+  const sc=document.getElementById('scrim'); if(sc)sc.onclick=closeDrawer;
+  dr.querySelector('[data-go="profile"]').onclick=()=>{ closeDrawer(); pfScroll=0; go({name:'profile'}); };
+  dr.querySelector('[data-amigos]').onclick=()=>toast('👥 Amigos chega em breve');
+  const adm=dr.querySelector('[data-admin]'); if(adm)adm.onclick=()=>{ closeDrawer(); window.open('admin.html','_blank'); };
+  dr.querySelectorAll('#drtheme button').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
+  dr.querySelectorAll('#drcur button').forEach(b=>b.onclick=()=>setCurrency(b.dataset.cur));
+  dr.querySelector('[data-logout]').onclick=()=>auth.signOut();
+  if(wasOpen)dr.classList.add('open');
 }
 function renderLogin(){ app.innerHTML='<div class="login"><div class="big pb">'+pokeballSVG('#ff5a6a')+'</div>'
     +'<h1>Master Sets</h1>'
@@ -735,7 +817,7 @@ function openBuilder(){
   draw();
 }
 
-async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); else if(view.name==='profile')renderProfile(); }
+async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); else if(view.name==='profile')renderProfile(); setNavActive(); }
 function go(v){ view=v; render(); window.scrollTo(0,0); }
 
 // ---------- perfil ----------
