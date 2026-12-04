@@ -1,5 +1,5 @@
 // =============================================================================
-// Firestore Security Rules — PokéDex Collector (projeto pokedex-82ba8)
+// Firestore Security Rules — PokéDex Collector / Master Sets (projeto pokedex-82ba8)
 // =============================================================================
 // IMPORTANTE: a apiKey do Firebase no index.html é PÚBLICA por design.
 // A segurança real dos dados depende 100% destas regras. Sem elas (ou com
@@ -8,13 +8,16 @@
 //
 // COMO APLICAR:
 //   1. Firebase Console → projeto pokedex-82ba8 → Firestore Database → aba "Regras"
-//   2. Cole o conteúdo abaixo (sem este cabeçalho de comentário, se preferir)
+//   2. Cole o conteúdo abaixo (o cabeçalho de comentário pode ir junto)
 //   3. Clique em "Publicar"
-//   4. Teste no "Simulador de regras" (ou Firebase Emulator) antes de confiar.
+//   4. Teste no "Simulador de regras" antes de confiar.
 //
 // MODELO DE DADOS:
-//   users/{uid} → { collection: {...}, pokedexTracker: {...}, updatedAt }
-//   Cada usuário só pode ler/escrever o PRÓPRIO documento (uid == auth.uid).
+//   users/{uid}                     → coleção/valores/favoritos + handle + openColls (privado)
+//   users/{uid}/friends/{friendUid} → aresta de amizade (lida nas regras via exists())
+//   usernames/{handle}              → { uid, handle, name, photo }  (resolve @ -> uid na busca)
+//   profiles/{uid}                  → resumo público + coleções abertas (lido por mim e meus amigos)
+//   friendRequests/{from__to}       → pedido de amizade pendente
 // =============================================================================
 
 rules_version = '2';
@@ -22,21 +25,68 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Admin (dono do app): só leitura, para o Painel de uso.
+    // Admin (dono do app): leitura do Painel de uso.
     function isAdmin() {
       return request.auth != null
              && request.auth.token.email == 'fellipenn9@gmail.com';
     }
 
-    // Cada usuário escreve só o próprio doc; leitura: o próprio OU o admin.
+    // ---- Documento principal do usuário ----
+    // Escreve só o próprio doc; leitura: o próprio OU o admin.
     match /users/{userId} {
       allow read:  if request.auth != null
                    && (request.auth.uid == userId || isAdmin());
       allow write: if request.auth != null
                    && request.auth.uid == userId;
+
+      // Lista de amigos. O dono gere a própria lista; ao aceitar um pedido ou
+      // desfazer uma amizade, o OUTRO lado também grava/apaga a aresta espelhada
+      // (por isso request.auth.uid == friendUid também é permitido).
+      match /friends/{friendUid} {
+        allow read:  if request.auth != null && request.auth.uid == userId;
+        allow write: if request.auth != null
+                     && (request.auth.uid == userId || request.auth.uid == friendUid);
+      }
     }
 
-    // Nega qualquer outro acesso por padrão (defesa em profundidade)
+    // ---- Registro de @username ----
+    // Qualquer usuário logado resolve um handle (busca). Só o dono cria/edita o
+    // seu; um handle já existente não pode ser "roubado" (update exige ser o dono).
+    match /usernames/{handle} {
+      allow read:   if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.uid == request.auth.uid;
+      allow update: if request.auth != null
+                    && resource.data.uid == request.auth.uid
+                    && request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null
+                    && resource.data.uid == request.auth.uid;
+    }
+
+    // ---- Perfil público (resumo + coleções abertas) ----
+    // Lido por mim e por quem está na MINHA lista de amigos. Escrito só por mim.
+    match /profiles/{uid} {
+      allow read: if request.auth != null && (
+                    request.auth.uid == uid ||
+                    exists(/databases/$(database)/documents/users/$(uid)/friends/$(request.auth.uid))
+                  );
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // ---- Pedidos de amizade ----
+    // Vê quem está nas pontas (from/to). Cria só quem é o remetente; o destinatário
+    // atualiza (ao aceitar grava a amizade e apaga o pedido). Qualquer das pontas apaga.
+    match /friendRequests/{reqId} {
+      allow read:   if request.auth != null
+                    && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if request.auth != null
+                    && request.resource.data.from == request.auth.uid;
+      allow update: if request.auth != null && resource.data.to == request.auth.uid;
+      allow delete: if request.auth != null
+                    && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    // Nega qualquer outro acesso por padrão (defesa em profundidade).
     match /{document=**} {
       allow read, write: if false;
     }

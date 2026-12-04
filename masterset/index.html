@@ -410,6 +410,66 @@ button{font-family:inherit}
 .drawer .seg button{flex:1;background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px;font:inherit;font-weight:700;cursor:pointer}
 .drawer .seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
 .drawer .grow{flex:1}
+.drawer .soon.cnt{background:var(--accent);color:#fff;border-color:transparent}
+/* ---- Amigos ---- */
+.avS,.avM{position:relative;flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:800;font-size:.82rem;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.avM{width:54px;height:54px;font-size:1.1rem}
+.avS img,.avM img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.amg{max-width:680px;margin:0 auto}
+.amg-top{display:flex;align-items:center;gap:13px;margin-bottom:16px}
+.amg-h{font-size:1.5rem;font-weight:800;line-height:1.1}
+.amg-handle{color:var(--dim);font-size:.9rem;font-weight:600}
+.lnk{background:none;border:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;font-size:.82rem;padding:0 2px}
+.lnk.r{margin-left:auto}
+.amg-hero{text-align:center;max-width:420px;margin:7vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px 22px}
+.amg-hero .ic{font-size:2.4rem}.amg-hero h2{margin:6px 0 4px}.amg-hero p{color:var(--dim);font-size:.9rem;margin:0 0 16px}
+.hrow{display:flex;align-items:center;gap:0;border:1px solid var(--line2);background:var(--surface2);border-radius:12px;padding:3px 3px 3px 12px;margin-bottom:8px}
+.hrow .at{color:var(--dim);font-weight:800;font-size:1rem}
+.hrow input{flex:1;border:0;background:none;color:var(--text);font:inherit;font-size:1rem;padding:11px 8px;outline:none;min-width:0}
+.hmsg{min-height:16px;color:#ff8a9c;font-size:.8rem;margin-bottom:10px}
+.amg-add{margin-bottom:4px}
+.amg-add .btn.sm{white-space:nowrap}
+.fres{margin-top:4px}
+.fr-msg{color:var(--dim);font-size:.85rem;padding:8px 2px}
+.fr-tag{color:var(--dim);font-size:.8rem;font-weight:700}.fr-tag.ok{color:var(--green)}
+.amg-sec{display:flex;align-items:center;gap:8px;font-weight:800;font-size:.95rem;margin:20px 0 10px}
+.amg-sec .cnt{background:var(--accent);color:#fff;font-size:.72rem;border-radius:99px;padding:1px 8px}
+.frrow{display:flex;align-items:center;gap:11px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.frrow.tap{cursor:pointer;transition:border-color .12s,transform .06s}
+.frrow.tap:hover{border-color:var(--line2)}.frrow.tap:active{transform:scale(.995)}
+.frn{flex:1;min-width:0}.frn b{display:block;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.frn span{color:var(--dim);font-size:.78rem}
+.fracts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btn.xs{padding:7px 12px;font-size:.82rem}.btn.sm{padding:10px 15px}
+.frx{background:none;border:0;color:var(--dim);font-size:1.2rem;cursor:pointer;padding:2px 9px;border-radius:8px;line-height:1}
+.frx:hover{background:var(--surface2);color:var(--text)}
+.bm-note{color:var(--dim);font-size:.85rem;margin:0 0 12px}
+.priv-list{max-height:48vh;overflow:auto;margin-bottom:12px}
+.priv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.priv-row>span{display:flex;align-items:center;gap:9px;font-size:.9rem}
+.priv-row input{width:20px;height:20px;accent-color:var(--accent);flex:0 0 auto}
+.fr-colls{display:flex;flex-direction:column;gap:7px}
+.fr-coll{display:flex;align-items:center;gap:11px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.fr-coll.tap{cursor:pointer}.fr-coll.tap:hover{border-color:var(--line2)}
+.fc-main{flex:1;min-width:0}.fc-nm{font-size:.9rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opdot{color:var(--green);font-size:.68rem;font-weight:700;border:1px solid var(--green);border-radius:99px;padding:0 6px;margin-left:4px}
+.fc-bar{height:5px;border-radius:99px;background:var(--track);margin-top:6px;overflow:hidden}.fc-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--gold))}
+.fc-r{text-align:right;flex:0 0 auto}.fc-r b{display:block;font-size:.85rem;font-variant-numeric:tabular-nums}.fc-r span{color:var(--dim);font-size:.74rem}
+.pfcard.op{cursor:pointer}.pfcard .opb{margin-top:6px;color:var(--accent);font-size:.75rem;font-weight:700}
+.frset-hd{text-align:center;margin:4px 0 14px}.frset-hd img{max-height:52px;max-width:72%;object-fit:contain}.frset-hd h2{margin:0}
+.frset-sub{color:var(--dim);font-size:.85rem;margin-top:6px}
+.frset-tb{margin-bottom:12px}.chk{display:inline-flex;align-items:center;gap:8px;color:var(--dim);font-size:.85rem;cursor:pointer}
+.frgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.frcard{background:var(--surface);border:1px solid var(--line);border-radius:13px;overflow:hidden;opacity:.62}
+.frcard.part{opacity:.9}.frcard.done{opacity:1;border-color:var(--green)}
+.frcard img{width:100%;aspect-ratio:.72;object-fit:contain;background:var(--surface2);display:block}
+.frcard .noimg{width:100%;aspect-ratio:.72;background:var(--surface2)}
+.frc-b{padding:8px 9px}.frc-n{font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.frc-num{color:var(--dim);font-size:.72rem;margin-bottom:5px}
+.vchips{display:flex;flex-wrap:wrap;gap:4px}
+.vchip{font-size:.62rem;font-weight:700;border-radius:6px;padding:2px 6px;border:1px solid var(--line2)}
+.vchip.on{background:var(--green);color:#06210f;border-color:transparent}
+.vchip.off{color:var(--dim);text-decoration:line-through;opacity:.7}
+.botnav button{position:relative}
+.navbadge{position:absolute;top:2px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--accent);color:#fff;font-size:.62rem;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1}
 @media(max-width:899px){ .botnav{display:flex} body{padding-bottom:80px} .scrollfab{bottom:calc(84px + env(safe-area-inset-bottom,0px))} }
 /* Desktop/web: aproveita a largura — cabeçalho vira cartão fixo à esquerda e o conteúdo fica à direita, reduzindo a altura esticada. */
 @media(min-width:900px){
@@ -484,6 +544,9 @@ const VF_ORDER=[['normal','Normal'],['holofoil','Holo'],['reverseHolofoil','Reve
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
 let user=null, SETS=[], STATIC_SETS=[], userColls=[], customMeta={}, byId={}, favorites=new Set(), owned={}, values={}, view={name:'dash'}, setDataCache={}, SERIES_BG={}, profileMeta={};
+// ---- social (Amigos): @username, amigos e pedidos ----
+let myHandle=null, myOpen=new Set(), friends=[], reqIn=[], reqOut=[];
+let unsubFriends=null, unsubReqIn=null, unsubReqOut=null, friendCache={}, syncTimer=null;
 const ADMIN_EMAIL='fellipenn9@gmail.com';
 function isAdmin(){ return !!user && (user.email||'').toLowerCase()===ADMIN_EMAIL; }
 const app=document.getElementById('app'), toastEl=document.getElementById('toast');
@@ -534,7 +597,7 @@ function loadLocal(){ try{ const d=JSON.parse(localStorage.getItem(lsKey())); if
 
 auth.onAuthStateChanged(async(u)=>{
   user=u; renderUserbox();
-  if(!u){ renderLogin(); return; }
+  if(!u){ stopSocial(); myHandle=null; myOpen=new Set(); friends=[]; reqIn=[]; reqOut=[]; friendCache={}; renderLogin(); return; }
   loadLocal(); render();
   const r=db.collection('users').doc(u.uid);
   // escuta a coleção PRIMEIRO (o cache local responde na hora); a gravação de
@@ -547,11 +610,14 @@ auth.onAuthStateChanged(async(u)=>{
     values=d.masterValues||{};
     profileMeta={firstSeen:d.firstSeen,visits:+d.visits||0,bio:d.bio||''}; // alimenta a tela de perfil
     userColls=Array.isArray(d.userCollections)?d.userCollections:[]; customMeta=(d.customMeta&&typeof d.customMeta==='object')?d.customMeta:{}; rebuildSets();
+    myHandle=d.handle||null; myOpen=new Set(Array.isArray(d.openColls)?d.openColls:[]);
     cacheLocal();
+    scheduleSyncProfile(); // mantém o perfil público (visível aos amigos) em dia
     // dentro de uma coleção NÃO re-renderiza (o clique já atualizou a UI e
     // preserva o filtro aplicado); só re-renderiza dashboard/navegador.
     if(view.name!=='set') render();
   },err=>console.error('snapshot',err));
+  startSocial(); // escuta amigos e pedidos
   // registra perfil + último acesso + nº de visitas (alimenta o painel de uso) — sem bloquear a leitura
   r.set({email:u.email||'',name:u.displayName||'',photo:u.photoURL||'',lastSeen:firebase.firestore.FieldValue.serverTimestamp(),visits:firebase.firestore.FieldValue.increment(1),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}).catch(()=>{});
 });
@@ -579,7 +645,7 @@ function renderUserbox(){
 // ---------- casca de app: barra inferior (mobile) + menu lateral ----------
 function ic(p){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'; }
 function avInnerHTML(){ return user&&user.photoURL ? '<img src="'+esc(user.photoURL)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">' : esc((((user&&(user.displayName||user.email))||'?')[0]||'?').toUpperCase()); }
-function setNavActive(){ const bn=document.getElementById('botnav'); if(!bn)return; bn.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on', b.dataset.nav===view.name)); }
+function setNavActive(){ const bn=document.getElementById('botnav'); if(!bn)return; const fam={friend:'amigos',friendset:'amigos'}; const act=fam[view.name]||view.name; bn.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on', b.dataset.nav===act)); }
 function openDrawer(){ const dr=document.getElementById('drawer'),sc=document.getElementById('scrim'); if(!dr||!sc)return; dr.hidden=false; sc.hidden=false; requestAnimationFrame(()=>{ dr.classList.add('open'); sc.classList.add('open'); }); }
 function closeDrawer(){ const dr=document.getElementById('drawer'),sc=document.getElementById('scrim'); if(!dr||!sc)return; dr.classList.remove('open'); sc.classList.remove('open'); setTimeout(()=>{ if(dr&&!dr.classList.contains('open')){ dr.hidden=true; sc.hidden=true; } },230); }
 function buildNav(){
@@ -594,13 +660,13 @@ function buildNav(){
     +'<button data-nav="menu">'+ic('<path d="M4 7h16M4 12h16M4 17h16"/>')+'<span>Menu</span></button>';
   bn.querySelectorAll('[data-nav]').forEach(btn=>btn.onclick=()=>{
     const n=btn.dataset.nav;
-    if(n==='amigos'){ toast('👥 Amigos chega em breve'); return; }
     if(n==='menu'){ openDrawer(); return; }
     if(n==='profile')pfScroll=0;
     if(view.name!==n)go({name:n});
   });
   buildDrawer();
   setNavActive();
+  updateBadges();
 }
 function buildDrawer(){
   const dr=document.getElementById('drawer'); if(!dr||!user)return;
@@ -609,7 +675,7 @@ function buildDrawer(){
   dr.innerHTML=
      '<div class="dh"><div class="av">'+avInnerHTML()+'</div><div><div class="nm">'+first+'</div><div class="em">'+esc(user.email||'')+'</div></div></div>'
     +'<button class="mi" data-go="profile">'+ic('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>')+' Meu perfil</button>'
-    +'<button class="mi" data-amigos="1">'+ic('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a4 4 0 0 0 0-6M22 21a6 6 0 0 0-5-6"/>')+' Amigos <span class="soon">em breve</span></button>'
+    +'<button class="mi" data-amigos="1">'+ic('<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a4 4 0 0 0 0-6M22 21a6 6 0 0 0-5-6"/>')+' Amigos'+(reqIn.length?' <span class="soon cnt">'+reqIn.length+'</span>':'')+'</button>'
     +(isAdmin()?'<button class="mi" data-admin="1">'+ic('<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>')+' Painel de uso</button>':'')
     +'<div class="dsec">Aparência</div>'
     +'<div class="seg" id="drtheme"><button data-th="light"'+(theme==='light'?' class="on"':'')+'>☀️ Claro</button><button data-th="dark"'+(theme==='dark'?' class="on"':'')+'>🌙 Escuro</button></div>'
@@ -619,7 +685,7 @@ function buildDrawer(){
     +'<button class="mi danger" data-logout="1">'+ic('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>')+' Sair</button>';
   const sc=document.getElementById('scrim'); if(sc)sc.onclick=closeDrawer;
   dr.querySelector('[data-go="profile"]').onclick=()=>{ closeDrawer(); pfScroll=0; go({name:'profile'}); };
-  dr.querySelector('[data-amigos]').onclick=()=>toast('👥 Amigos chega em breve');
+  dr.querySelector('[data-amigos]').onclick=()=>{ closeDrawer(); go({name:'amigos'}); };
   const adm=dr.querySelector('[data-admin]'); if(adm)adm.onclick=()=>{ closeDrawer(); window.open('admin.html','_blank'); };
   dr.querySelectorAll('#drtheme button').forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
   dr.querySelectorAll('#drcur button').forEach(b=>b.onclick=()=>setCurrency(b.dataset.cur));
@@ -817,7 +883,7 @@ function openBuilder(){
   draw();
 }
 
-async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); else if(view.name==='profile')renderProfile(); setNavActive(); }
+async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); else if(view.name==='profile')renderProfile(); else if(view.name==='amigos')renderAmigos(); else if(view.name==='friend')renderFriend(view.fuid); else if(view.name==='friendset')renderFriendSet(view.fuid,view.sid); setNavActive(); }
 function go(v){ view=v; render(); window.scrollTo(0,0); }
 
 // ---------- perfil ----------
@@ -850,7 +916,7 @@ function renderProfile(){
   favs.forEach(s=>{ const t=s.totalSlots||0, o=(owned[s.id]||new Set()).size; grand+=(values[s.id]||0); vars+=o; if(t){ if(o>=t)done++; else if(o/t>near)near=o/t; } });
   const nearPct=Math.round(near*100);
   const dn=user.displayName||(user.email||'').split('@')[0]||'Treinador';
-  const handle='@'+((user.email||'').split('@')[0]||'treinador');
+  const handle=myHandle?('@'+myHandle):('@'+((user.email||'').split('@')[0]||'treinador'));
   const initials=(dn.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase();
   const av='<div class="pf-avatar">'+esc(initials)+(user.photoURL?'<img src="'+esc(user.photoURL)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</div>';
   let joined='—'; try{ const d=profileMeta.firstSeen&&profileMeta.firstSeen.toDate?profileMeta.firstSeen.toDate():null; if(d)joined=MES[d.getMonth()]+' '+d.getFullYear(); }catch(e){}
@@ -909,6 +975,192 @@ function renderProfile(){
     if(next)next.onclick=()=>rail.scrollBy({left:step(),behavior:'smooth'});
     upd();
   }
+}
+
+// ---------- Amigos (social) ----------
+function normalizeHandle(s){ s=String(s||'').trim().replace(/^@+/,'').toLowerCase().replace(/[^a-z0-9_]/g,''); return (s.length>=3&&s.length<=20)?s:''; }
+function personAv(name,photo,cls){ cls=cls||'avS'; const ini=((String(name||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join(''))||'?').toUpperCase(); return '<div class="'+cls+'">'+esc(ini)+(photo?'<img src="'+esc(photo)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">':'')+'</div>'; }
+
+// perfil público = resumo + (só) as coleções que escolhi abrir carta a carta
+function buildProfileDoc(){
+  const favs=SETS.filter(s=>favorites.has(s.id));
+  const cards=new Set(); for(const sid in owned){ (owned[sid]||new Set()).forEach(k=>cards.add(String(k).split('|')[0])); }
+  let value=0; favs.forEach(s=>value+=(values[s.id]||0));
+  const colls=favs.map(s=>{ const t=s.totalSlots||0, o=(owned[s.id]||new Set()).size, canOpen=!s.custom;
+    return { sid:s.id, name:nameOf(s), sub:(s.seriesName||s.namePt||'Coleção'), total:(s.total||s.printedTotal||0),
+      slots:t, owned:o, value:Math.round((values[s.id]||0)*100)/100, pct:t?Math.round(o/t*100):0, open:(canOpen&&myOpen.has(s.id)) }; });
+  const sets={}; colls.forEach(c=>{ if(c.open) sets[c.sid]=[...(owned[c.sid]||[])]; });
+  const highlights=favs.slice().sort((a,b)=>(values[b.id]||0)-(values[a.id]||0)).slice(0,10).map(s=>s.id);
+  return { handle:myHandle||'', name:user.displayName||'', photo:user.photoURL||'', bio:profileMeta.bio||'',
+    totals:{colls:favs.length, cards:cards.size, value:Math.round(value*100)/100}, highlights, colls, sets,
+    updatedAt:firebase.firestore.FieldValue.serverTimestamp() }; }
+function scheduleSyncProfile(){ if(!myHandle)return; clearTimeout(syncTimer); syncTimer=setTimeout(syncProfileNow,1500); }
+async function syncProfileNow(){ if(!myHandle||!user)return; if(!STATIC_SETS.length){ try{ await loadSetsIndex(); }catch(e){} }
+  try{ await db.collection('profiles').doc(user.uid).set(buildProfileDoc()); }catch(e){} } // set sem merge: fecha coleção some do perfil
+
+async function claimHandle(raw){ const h=normalizeHandle(raw);
+  if(!h)throw new Error('O @usuário precisa ter 3–20 caracteres (letras, números ou _).');
+  const uref=db.collection('usernames').doc(h); const snap=await uref.get();
+  if(snap.exists && snap.data().uid!==user.uid)throw new Error('Esse @usuário já está em uso.');
+  await uref.set({uid:user.uid,handle:h,name:user.displayName||'',photo:user.photoURL||''},{merge:true});
+  if(myHandle && myHandle!==h){ try{ await db.collection('usernames').doc(myHandle).delete(); }catch(e){} }
+  myHandle=h; try{ await ref().set({handle:h},{merge:true}); }catch(e){}
+  await syncProfileNow(); return h; }
+async function findByHandle(h){ const snap=await db.collection('usernames').doc(h).get(); return snap.exists?Object.assign({},snap.data()):null; }
+
+function startSocial(){ stopSocial(); const u=user.uid; const re=()=>{ if(view.name==='amigos')renderAmigos(); };
+  unsubFriends=db.collection('users').doc(u).collection('friends').onSnapshot(s=>{ friends=s.docs.map(d=>Object.assign({uid:d.id},d.data())).sort((a,b)=>((b.since&&b.since.seconds)||0)-((a.since&&a.since.seconds)||0)); re(); updateBadges(); },()=>{});
+  unsubReqIn=db.collection('friendRequests').where('to','==',u).onSnapshot(s=>{ reqIn=s.docs.map(d=>Object.assign({id:d.id},d.data())); re(); updateBadges(); },()=>{});
+  unsubReqOut=db.collection('friendRequests').where('from','==',u).onSnapshot(s=>{ reqOut=s.docs.map(d=>Object.assign({id:d.id},d.data())); re(); },()=>{}); }
+function stopSocial(){ [unsubFriends,unsubReqIn,unsubReqOut].forEach(f=>{ try{ if(f)f(); }catch(e){} }); unsubFriends=unsubReqIn=unsubReqOut=null; }
+function updateBadges(){ const n=reqIn.length;
+  document.querySelectorAll('[data-nav="amigos"]').forEach(b=>{ let d=b.querySelector('.navbadge'); if(n){ if(!d){ d=document.createElement('span'); d.className='navbadge'; b.appendChild(d); } d.textContent=n>9?'9+':String(n); } else if(d)d.remove(); }); }
+
+async function sendRequest(uid,handle,name,photo){ if(uid===user.uid)throw new Error('é você'); if(friends.some(f=>f.uid===uid))throw new Error('já é amigo');
+  await db.collection('friendRequests').doc(user.uid+'__'+uid).set({ from:user.uid,to:uid, fromHandle:myHandle,fromName:user.displayName||'',fromPhoto:user.photoURL||'', toHandle:handle,toName:name||'',toPhoto:photo||'', createdAt:firebase.firestore.FieldValue.serverTimestamp() }); }
+async function acceptRequest(rq){ const since=firebase.firestore.FieldValue.serverTimestamp(); const batch=db.batch();
+  batch.set(db.collection('users').doc(user.uid).collection('friends').doc(rq.from),{uid:rq.from,handle:rq.fromHandle,name:rq.fromName,photo:rq.fromPhoto,since});
+  batch.set(db.collection('users').doc(rq.from).collection('friends').doc(user.uid),{uid:user.uid,handle:myHandle,name:user.displayName||'',photo:user.photoURL||'',since});
+  batch.delete(db.collection('friendRequests').doc(rq.id)); await batch.commit(); }
+async function handleAccept(id){ const rq=reqIn.find(r=>r.id===id); if(!rq)return; try{ await acceptRequest(rq); toast('Agora vocês são amigos'); }catch(e){ toast('Falha ao aceitar'); } }
+async function deleteReq(id){ try{ await db.collection('friendRequests').doc(id).delete(); }catch(e){ toast('Falha'); } }
+async function removeFriend(uid){ const batch=db.batch();
+  batch.delete(db.collection('users').doc(user.uid).collection('friends').doc(uid));
+  batch.delete(db.collection('users').doc(uid).collection('friends').doc(user.uid));
+  try{ await batch.commit(); toast('Amigo removido'); }catch(e){ toast('Falha ao remover'); } }
+
+function renderAmigos(){
+  setBg(bgDash()); setArt('');
+  if(!myHandle){
+    app.innerHTML='<button class="backbtn" id="aback">‹ Início</button>'
+      +'<div class="amg"><div class="amg-hero"><div class="ic">👥</div><h2>Amigos</h2>'
+      +'<p>Escolha seu <b>@usuário</b> para seus amigos te encontrarem — sem expor seu e-mail.</p>'
+      +'<div class="hrow"><span class="at">@</span><input id="hinput" maxlength="20" placeholder="seunome" autocomplete="off" autocapitalize="off"></div>'
+      +'<div class="hmsg" id="hmsg"></div><button class="btn primary" id="hsave">Confirmar @usuário</button></div></div>';
+    document.getElementById('aback').onclick=()=>go({name:'dash'});
+    const inp=document.getElementById('hinput'), save=document.getElementById('hsave'), msg=document.getElementById('hmsg');
+    inp.addEventListener('input',()=>{ const h=normalizeHandle(inp.value); msg.textContent=(inp.value&&!h)?'3–20 caracteres: letras, números ou _':''; });
+    save.onclick=async()=>{ save.disabled=true; msg.textContent=''; try{ await claimHandle(inp.value); toast('@'+myHandle+' é seu!'); renderAmigos(); }catch(e){ msg.textContent=e.message||'Falha'; save.disabled=false; } };
+    inp.onkeydown=e=>{ if(e.key==='Enter')save.click(); }; setTimeout(()=>inp.focus(),60);
+    return;
+  }
+  let html='<button class="backbtn" id="aback">‹ Início</button><div class="amg">';
+  html+='<div class="amg-top">'+personAv(user.displayName,user.photoURL,'avM')
+    +'<div><div class="amg-h">Amigos</div><div class="amg-handle">@'+esc(myHandle)+' <button class="lnk" id="hedit">editar</button></div></div></div>';
+  html+='<div class="amg-add"><div class="hrow"><span class="at">@</span><input id="finput" placeholder="buscar @usuário" autocomplete="off" autocapitalize="off"><button class="btn primary sm" id="fbtn">Buscar</button></div><div class="fres" id="fres"></div></div>';
+  if(reqIn.length){ html+='<div class="amg-sec">Pedidos recebidos <span class="cnt">'+reqIn.length+'</span></div>';
+    reqIn.forEach(r=>{ html+='<div class="frrow">'+personAv(r.fromName,r.fromPhoto)+'<div class="frn"><b>'+esc(r.fromName||('@'+r.fromHandle))+'</b><span>@'+esc(r.fromHandle)+'</span></div>'
+      +'<div class="fracts"><button class="btn primary xs" data-acc="'+esc(r.id)+'">Aceitar</button><button class="btn ghost xs" data-dec="'+esc(r.id)+'">Recusar</button></div></div>'; }); }
+  if(reqOut.length){ html+='<div class="amg-sec">Pedidos enviados</div>';
+    reqOut.forEach(r=>{ html+='<div class="frrow">'+personAv(r.toName||r.toHandle,r.toPhoto)+'<div class="frn"><b>'+esc(r.toName||('@'+r.toHandle))+'</b><span>aguardando aceite</span></div>'
+      +'<div class="fracts"><button class="btn ghost xs" data-cancel="'+esc(r.id)+'">Cancelar</button></div></div>'; }); }
+  html+='<div class="amg-sec">Meus amigos <span class="cnt">'+friends.length+'</span><button class="lnk r" id="privbtn">🔒 Privacidade</button></div>';
+  if(friends.length){ friends.forEach(f=>{ html+='<div class="frrow tap" data-friend="'+esc(f.uid)+'">'+personAv(f.name,f.photo)
+      +'<div class="frn"><b>'+esc(f.name||('@'+f.handle))+'</b><span>@'+esc(f.handle)+'</span></div>'
+      +'<button class="frx" data-remove="'+esc(f.uid)+'" title="Remover amigo">⋯</button></div>'; }); }
+  else html+='<div class="empty">Você ainda não tem amigos. Busque pelo @usuário acima.</div>';
+  html+='</div>';
+  app.innerHTML=html;
+  document.getElementById('aback').onclick=()=>go({name:'dash'});
+  const he=document.getElementById('hedit'); if(he)he.onclick=openHandleModal;
+  const pv=document.getElementById('privbtn'); if(pv)pv.onclick=openPrivacyModal;
+  const fb=document.getElementById('fbtn'), fi=document.getElementById('finput'), fr=document.getElementById('fres');
+  async function doSearch(){ const h=normalizeHandle(fi.value); fr.innerHTML='';
+    if(!h){ fr.innerHTML='<div class="fr-msg">Digite um @usuário (3–20, letras/números).</div>'; return; }
+    if(h===myHandle){ fr.innerHTML='<div class="fr-msg">Esse é você 🙂</div>'; return; }
+    fr.innerHTML='<div class="fr-msg">Buscando…</div>';
+    let u; try{ u=await findByHandle(h); }catch(e){ fr.innerHTML='<div class="fr-msg">Erro na busca.</div>'; return; }
+    if(!u){ fr.innerHTML='<div class="fr-msg">Ninguém com @'+esc(h)+'.</div>'; return; }
+    const already=friends.some(f=>f.uid===u.uid), pend=reqOut.some(r=>r.to===u.uid), incFrom=reqIn.find(r=>r.from===u.uid);
+    let act; if(already)act='<span class="fr-tag ok">já é amigo</span>';
+    else if(incFrom)act='<button class="btn primary xs" data-acc="'+esc(incFrom.id)+'">Aceitar pedido</button>';
+    else if(pend)act='<span class="fr-tag">pedido enviado</span>';
+    else act='<button class="btn primary xs" id="fadd">Enviar pedido</button>';
+    fr.innerHTML='<div class="frrow">'+personAv(u.name,u.photo)+'<div class="frn"><b>'+esc(u.name||('@'+u.handle))+'</b><span>@'+esc(u.handle)+'</span></div><div class="fracts">'+act+'</div></div>';
+    const add=document.getElementById('fadd'); if(add)add.onclick=async()=>{ add.disabled=true; try{ await sendRequest(u.uid,u.handle,u.name,u.photo); toast('Pedido enviado'); fi.value=''; fr.innerHTML=''; }catch(e){ toast(e.message||'Falha'); add.disabled=false; } };
+    const acc=fr.querySelector('[data-acc]'); if(acc)acc.onclick=()=>handleAccept(acc.dataset.acc); }
+  if(fb){ fb.onclick=doSearch; fi.onkeydown=e=>{ if(e.key==='Enter')doSearch(); }; }
+  app.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>handleAccept(b.dataset.acc));
+  app.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>deleteReq(b.dataset.dec));
+  app.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>deleteReq(b.dataset.cancel));
+  app.querySelectorAll('[data-friend]').forEach(el=>el.onclick=e=>{ if(e.target.closest('[data-remove]'))return; go({name:'friend',fuid:el.dataset.friend}); });
+  app.querySelectorAll('[data-remove]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); if(confirm('Remover este amigo? Vocês dois deixam de ver o perfil um do outro.'))removeFriend(b.dataset.remove); });
+  updateBadges();
+}
+function openHandleModal(){ const m=document.createElement('div'); m.className='bmodal on'; document.body.appendChild(m);
+  m.innerHTML='<div class="bm-box"><div class="bm-head"><h3>Seu @usuário</h3><button class="bm-x" id="bx">✕</button></div>'
+    +'<div class="hrow"><span class="at">@</span><input id="hinput2" maxlength="20" value="'+esc(myHandle||'')+'" autocomplete="off" autocapitalize="off"></div><div class="hmsg" id="hmsg2"></div>'
+    +'<div class="bm-foot"><button class="btn ghost" id="hc">Cancelar</button><button class="btn primary" id="hs">Salvar</button></div></div>';
+  const close=()=>m.remove(); m.querySelector('#bx').onclick=close; m.querySelector('#hc').onclick=close; m.onclick=e=>{ if(e.target===m)close(); };
+  const inp=m.querySelector('#hinput2'), msg=m.querySelector('#hmsg2');
+  m.querySelector('#hs').onclick=async()=>{ try{ await claimHandle(inp.value); close(); toast('@'+myHandle+' salvo'); renderAmigos(); }catch(e){ msg.textContent=e.message||'Falha'; } };
+  setTimeout(()=>inp.focus(),60); }
+function openPrivacyModal(){ const favs=SETS.filter(s=>favorites.has(s.id)&&!s.custom);
+  const m=document.createElement('div'); m.className='bmodal on'; document.body.appendChild(m);
+  m.innerHTML='<div class="bm-box"><div class="bm-head"><h3>🔒 Privacidade das coleções</h3><button class="bm-x" id="bx">✕</button></div>'
+    +'<p class="bm-note">Seus amigos sempre veem o <b>resumo</b> (totais, % e valor). Marque as coleções que você quer deixar <b>abertas carta a carta</b>.</p>'
+    +'<div class="priv-list">'+(favs.length?favs.map(s=>'<label class="priv-row"><span>'+symMini(s)+' '+esc(nameOf(s))+'</span><input type="checkbox" data-sid="'+esc(s.id)+'"'+(myOpen.has(s.id)?' checked':'')+'></label>').join(''):'<div class="empty">Favorite coleções (que não sejam personalizadas) para liberá-las aqui.</div>')+'</div>'
+    +'<div class="bm-foot"><button class="btn ghost" id="pc">Fechar</button><button class="btn primary" id="ps">Salvar</button></div></div>';
+  const close=()=>m.remove(); m.querySelector('#bx').onclick=close; m.querySelector('#pc').onclick=close; m.onclick=e=>{ if(e.target===m)close(); };
+  m.querySelector('#ps').onclick=async()=>{ const sel=new Set(); m.querySelectorAll('input[data-sid]').forEach(c=>{ if(c.checked)sel.add(c.dataset.sid); }); myOpen=sel; close();
+    try{ await ref().set({openColls:[...myOpen]},{merge:true}); await syncProfileNow(); toast('Privacidade atualizada'); }catch(e){ toast('Falha ao salvar'); } }; }
+
+function friendCardHTML(c){ const s=byId[c.sid]; const emb=s?pfEmb(s):collIcon({color:'#8ea2ff'}); const tap=c.open?(' data-open="'+esc(c.sid)+'"'):'';
+  return '<div class="pfcard'+(c.open?' op':'')+'"'+tap+'><div class="emb">'+emb+'</div><div class="nm">'+esc(c.name)+'</div><div class="sub">'+esc(c.sub||'')+' · '+(c.total||0)+'</div><div class="tk"><i style="width:'+(c.pct||0)+'%"></i></div><div class="pr"><b>'+money(c.value||0)+'</b><span>'+(c.pct||0)+'%</span></div>'+(c.open?'<div class="opb">ver cartas ›</div>':'')+'</div>'; }
+function friendCollRow(c){ const s=byId[c.sid]; const emb=s?symMini(s):''; const cls=c.open?'fr-coll tap':'fr-coll'; const tap=c.open?(' data-open="'+esc(c.sid)+'"'):'';
+  return '<div class="'+cls+'"'+tap+'>'+emb+'<div class="fc-main"><div class="fc-nm">'+esc(c.name)+(c.open?' <span class="opdot">aberta</span>':'')+'</div><div class="fc-bar"><i style="width:'+(c.pct||0)+'%"></i></div></div><div class="fc-r"><b>'+(c.owned||0)+'/'+(c.slots||0)+'</b><span>'+money(c.value||0)+'</span></div></div>'; }
+async function renderFriend(fuid){
+  setBg(bgDash()); setArt('');
+  app.innerHTML='<button class="backbtn" id="fb">‹ Amigos</button><div class="loading">Carregando perfil…</div>';
+  document.getElementById('fb').onclick=()=>go({name:'amigos'});
+  let p=friendCache[fuid];
+  try{ const snap=await db.collection('profiles').doc(fuid).get(); if(snap.exists){ p=snap.data(); friendCache[fuid]=p; } }catch(e){}
+  if(view.name!=='friend'||view.fuid!==fuid)return;
+  if(!p){ app.innerHTML='<button class="backbtn" id="fb2">‹ Amigos</button><div class="empty">Não foi possível carregar o perfil deste amigo.</div>'; document.getElementById('fb2').onclick=()=>go({name:'amigos'}); return; }
+  const t=p.totals||{}, colls=p.colls||[], byc={}; colls.forEach(c=>byc[c.sid]=c);
+  const hiColls=(p.highlights||[]).map(sid=>byc[sid]).filter(Boolean);
+  const dn=p.name||('@'+(p.handle||''));
+  let html='<button class="backbtn" id="fb">‹ Amigos</button><div class="pf">';
+  html+='<div class="pf-head">'+personAv(p.name,p.photo,'pf-avatar')+'<div class="pf-name">'+esc(dn)+'</div><div class="pf-handle">@'+esc(p.handle||'')+'</div>'
+    +(p.bio?('<div class="pf-bio">'+esc(p.bio)+'</div>'):'')
+    +'<div class="pf-meta"><div class="m"><div class="mk">Coleções</div><div class="mv tnum">'+(t.colls||0)+'</div></div>'
+    +'<div class="m"><div class="mk">Cartas</div><div class="mv tnum">'+(t.cards||0).toLocaleString('pt-BR')+'</div></div>'
+    +'<div class="m"><div class="mk">Valor</div><div class="mv tnum">'+money(t.value||0)+'</div></div></div></div>';
+  html+='<div class="pf-body"><div class="pf-sec">★ Em destaque</div>';
+  html+=hiColls.length?('<div class="pf-rail">'+hiColls.map(friendCardHTML).join('')+'</div>'):'<div class="empty">Sem destaques.</div>';
+  html+='<div class="pf-sec">Coleções</div>';
+  html+=colls.length?('<div class="fr-colls">'+colls.map(friendCollRow).join('')+'</div>'):'<div class="empty">Nenhuma coleção compartilhada.</div>';
+  html+='</div></div>';
+  app.innerHTML=html;
+  document.getElementById('fb').onclick=()=>go({name:'amigos'});
+  app.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>go({name:'friendset',fuid:fuid,sid:el.dataset.open}));
+}
+async function renderFriendSet(fuid,sid){
+  const meta=byId[sid]||{}; setBg(bgSet(meta.color)); setArt(meta.logo64||'');
+  app.innerHTML='<button class="backbtn" id="fsb">‹ Voltar</button><div class="loading">Carregando…</div>';
+  document.getElementById('fsb').onclick=()=>go({name:'friend',fuid:fuid});
+  const p=friendCache[fuid]||{}; const ownedSet=new Set((p.sets&&p.sets[sid])||[]);
+  const c=((p.colls||[]).find(x=>x.sid===sid))||{};
+  let data; try{ data=await loadSetData(sid); }catch(e){ app.innerHTML='<button class="backbtn" id="fsb2">‹ Voltar</button><div class="empty">Não foi possível carregar as cartas.</div>'; document.getElementById('fsb2').onclick=()=>go({name:'friend',fuid:fuid}); return; }
+  if(view.name!=='friendset'||view.sid!==sid)return;
+  const sk=(id,v)=>id+'|'+v;
+  const fname=((friends.find(x=>x.uid===fuid)||{}).name)||p.name||'amigo';
+  let have=0,tot=0; data.rows.forEach(r=>r.variants.forEach(v=>{ tot++; if(ownedSet.has(sk(r.id,v)))have++; }));
+  let html='<button class="backbtn" id="fsb">‹ '+esc(c.name||nameOf(meta)||'Coleção')+'</button>';
+  html+='<div class="frset-hd">'+(meta.logo64?('<img src="'+meta.logo64+'">'):('<h2>'+esc(c.name||data.setName||'Coleção')+'</h2>'))+'<div class="frset-sub">Coleção de '+esc(fname)+' · '+have+'/'+tot+' ('+(tot?Math.round(have/tot*100):0)+'%)</div></div>';
+  html+='<div class="frset-tb"><label class="chk"><input type="checkbox" id="onlymiss"> Mostrar só o que falta</label></div>';
+  html+='<div id="frgrid" class="frgrid"></div>';
+  app.innerHTML=html;
+  document.getElementById('fsb').onclick=()=>go({name:'friend',fuid:fuid});
+  const grid=document.getElementById('frgrid');
+  function paint(om){ grid.innerHTML=data.rows.map(r=>{
+      const cardHave=r.variants.filter(v=>ownedSet.has(sk(r.id,v))).length, full=r.variants.length;
+      if(om&&cardHave===full)return '';
+      const chips=r.variants.map(v=>{ const has=ownedSet.has(sk(r.id,v)); return '<span class="vchip '+(has?'on':'off')+'">'+esc(VARDEF(v).short)+'</span>'; }).join('');
+      return '<div class="frcard'+(cardHave===full?' done':(cardHave?' part':''))+'">'+(r.img?('<img loading="lazy" src="'+r.img+'">'):'<div class="noimg"></div>')
+        +'<div class="frc-b"><div class="frc-n">'+esc(r.name)+'</div><div class="frc-num">#'+esc(r.number)+'</div><div class="vchips">'+chips+'</div></div></div>'; }).join('')||'<div class="empty">Nada para mostrar.</div>'; }
+  paint(false);
+  document.getElementById('onlymiss').onchange=e=>paint(e.target.checked);
 }
 
 // Painel de uso (admin): vive em admin.html, página separada, pra não rodar o get() da coleção inteira junto da persistência (era o que disparava o assert "Unexpected state").
