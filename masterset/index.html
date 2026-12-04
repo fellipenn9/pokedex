@@ -1112,7 +1112,7 @@ function openHandleModal(){ if(document.getElementById('hmodal'))return; const f
   const inp=m.querySelector('#hinput2'), msg=m.querySelector('#hmsg2'), save=m.querySelector('#hs');
   inp.addEventListener('input',()=>{ const h=normalizeHandle(inp.value); msg.textContent=(inp.value&&!h)?'3–20 caracteres: letras, números ou _':''; });
   save.onclick=async()=>{ save.disabled=true; const lbl=save.textContent; save.textContent='Salvando…'; msg.textContent='';
-    const timeout=new Promise((_,rej)=>setTimeout(()=>rej(new Error('Sem resposta do servidor. Confira a conexão e tente de novo.')),12000));
+    const timeout=new Promise((_,rej)=>setTimeout(()=>rej(new Error('O servidor não confirmou. Verifique se as REGRAS do Firestore (coleção usernames) foram publicadas.')),10000));
     try{ await Promise.race([claimHandle(inp.value),timeout]); close(); toast('@'+myHandle+' salvo'); renderAmigos(); }
     catch(e){ console.error('claimHandle',e); const em=(e&&(e.message||e.code))||'Falha ao salvar'; msg.textContent=em; toast('Não salvou: '+em); save.disabled=false; save.textContent=lbl; } };
   inp.onkeydown=e=>{ if(e.key==='Enter')save.click(); };
