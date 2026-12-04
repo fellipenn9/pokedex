@@ -509,8 +509,13 @@ const auth=firebase.auth(); const db=firebase.firestore();
 // #8191), que quebra o cliente até recarregar. Fora de VPN a conexão padrão (streaming)
 // funciona normal. Na VPN da Kaffa a escrita fica lenta — isso se resolve por rede
 // (usar fora da VPN ou liberar firestore.googleapis.com no split-tunnel), não por config.
-// Cache offline (IndexedDB): a coleção é grande, então o cache dá carregamento instantâneo e evita baixar o doc inteiro a cada abertura. O painel de uso foi movido p/ admin.html porque era o get() da coleção inteira junto da persistência que disparava o assert "Unexpected state" — fora do app, não acontece mais.
-try{ db.enablePersistence({synchronizeTabs:true}); }catch(e){}
+// Cache offline: usa SINGLE-TAB (IndexedDB puro), NÃO multi-abas. O synchronizeTabs:true
+// coordena abas via localStorage (chave firestore_clients_*) e, com o localStorage do
+// navegador cheio (QuotaExceededError), essa gravação falha e derruba o AsyncQueue com
+// "INTERNAL ASSERTION FAILED: Unexpected state". Single-tab guarda os dados no IndexedDB
+// (cota grande, separada do localStorage), então o cache continua rápido sem esse risco.
+// (Em 2+ abas, só a 1ª tem cache em disco; as outras caem p/ memória — ok p/ uso pessoal.)
+try{ db.enablePersistence(); }catch(e){}
 const googleProvider=new firebase.auth.GoogleAuthProvider();
 
 const VAR={
