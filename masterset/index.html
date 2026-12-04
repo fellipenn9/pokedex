@@ -504,12 +504,13 @@ button{font-family:inherit}
 const firebaseConfig = { apiKey:'AIzaSyCofvOU_VGgvYuNMVMdGXFnrZPuBsUBd7k', authDomain:'pokedex-82ba8.firebaseapp.com', projectId:'pokedex-82ba8', storageBucket:'pokedex-82ba8.firebasestorage.app', messagingSenderId:'783841506180', appId:'1:783841506180:web:36a300cf04811ba93be3d1' };
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(); const db=firebase.firestore();
-// Rede corporativa (proxy/firewall) às vezes quebra o canal de STREAMING do Firestore:
-// a leitura passa mas a ESCRITA fica pendurada p/ sempre. O auto-detect cai p/ long-polling
-// (HTTP normal) só quando o streaming não passa — por isso não deixa lento em rede boa,
-// diferente do experimentalForceLongPolling (que foi testado antes e deixava lento).
+// Rede corporativa (proxy/firewall) quebra o canal de STREAMING do Firestore: a leitura
+// passa mas a ESCRITA fica pendurada. Com AUTO-detect o 1º write esperava o streaming dar
+// timeout (~5 min) antes de cair p/ long-polling. forceLongPolling já vai DIRETO no
+// long-polling (HTTP normal), sem essa espera. "Lento" só era sem cache (baixando o doc
+// gigante); COM o cache offline a leitura vem do IndexedDB e só a sync usa long-polling.
 // settings() tem que vir ANTES de qualquer uso do db (inclusive enablePersistence).
-try{ db.settings({ experimentalAutoDetectLongPolling:true, merge:true }); }catch(e){}
+try{ db.settings({ experimentalForceLongPolling:true, merge:true }); }catch(e){}
 // Cache offline (IndexedDB): a coleção é grande, então o cache dá carregamento instantâneo e evita baixar o doc inteiro a cada abertura. O painel de uso foi movido p/ admin.html porque era o get() da coleção inteira junto da persistência que disparava o assert "Unexpected state" — fora do app, não acontece mais.
 try{ db.enablePersistence({synchronizeTabs:true}); }catch(e){}
 const googleProvider=new firebase.auth.GoogleAuthProvider();
