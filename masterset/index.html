@@ -1010,16 +1010,21 @@ async function syncProfileNow(){ if(!myHandle||!user)return; if(!STATIC_SETS.len
   try{ await db.collection('profiles').doc(user.uid).set(buildProfileDoc()); }catch(e){} } // set sem merge: fecha coleção some do perfil
 
 async function claimHandle(raw){ const h=normalizeHandle(raw);
-  if(!h)throw new Error('O @usuário precisa ter 3–20 caracteres (letras, números ou _).');
+  if(!h)throw new Error('O @usuário precisa ter de 3 a 20 caracteres (letras, números ou _).');
   if(h===myHandle)return h;
-  // grava DIRETO (sem get() — no mobile o get() podia ficar pendente p/ sempre). A
-  // unicidade é garantida pelas regras: create só se não existe; update só do dono.
+  // A persistência offline (multi-abas) às vezes deixa o ACK do servidor pendurado
+  // (outra aba/celular aberto fica "dona" da conexão). Com persistência o write já
+  // aplica LOCAL na hora; então esperamos o ack só por um tempinho: se vier erro de
+  // regra, mostramos "em uso"; se só demorar, seguimos otimista e sincroniza depois.
   const uref=db.collection('usernames').doc(h);
-  try{ await uref.set({uid:user.uid,handle:h,name:user.displayName||'',photo:user.photoURL||''},{merge:true}); }
-  catch(e){ const s=((e&&(e.code||e.message))||'')+''; if(/permission|insufficient/i.test(s))throw new Error('Esse @usuário já está em uso. Tente outro.'); throw e; }
+  const w=uref.set({uid:user.uid,handle:h,name:user.displayName||'',photo:user.photoURL||''},{merge:true});
+  let timedOut=false;
+  try{ await Promise.race([ w, new Promise((_,rej)=>setTimeout(()=>{ timedOut=true; rej(new Error('__timeout__')); },3500)) ]); }
+  catch(e){ if(!timedOut){ const s=((e&&(e.code||e.message))||'')+''; if(/permission|insufficient/i.test(s))throw new Error('Esse @usuário já está em uso. Tente outro.'); throw e; }
+    w.catch(e2=>{ const s=((e2&&(e2.code||e2.message))||'')+''; if(/permission|insufficient/i.test(s)){ toast('Ops: @'+h+' já está em uso.'); myHandle=null; try{renderUserbox();}catch(_){} if(view.name==='amigos')renderAmigos(); } }); }
   const prev=myHandle; myHandle=h;
-  try{ await ref().set({handle:h},{merge:true}); }catch(e){ myHandle=prev; throw e; }
-  if(prev && prev!==h){ try{ await db.collection('usernames').doc(prev).delete(); }catch(e){} }
+  ref().set({handle:h},{merge:true}).catch(()=>{});
+  if(prev && prev!==h){ db.collection('usernames').doc(prev).delete().catch(()=>{}); }
   scheduleSyncProfile(); return h; }
 async function findByHandle(h){ const snap=await db.collection('usernames').doc(h).get(); return snap.exists?Object.assign({},snap.data()):null; }
 
