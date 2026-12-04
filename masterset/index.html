@@ -1044,7 +1044,7 @@ function renderAmigos(){
     // a tela era reconstruída enquanto digitava e o teclado/campo sumia.
     app.innerHTML='<button class="backbtn" id="aback">‹ Início</button>'
       +'<div class="amg"><div class="amg-hero"><div class="ic">👥</div><h2>Amigos</h2>'
-      +'<p>Escolha seu <b>@usuário</b> para seus amigos te encontrarem — sem expor seu e-mail.</p>'
+      +'<p>Escolha seu <b>@usuário</b> para seus amigos te encontrarem.</p>'
       +'<button class="btn primary" id="hopen">Escolher @usuário</button></div></div>';
     document.getElementById('aback').onclick=()=>go({name:'dash'});
     document.getElementById('hopen').onclick=()=>openHandleModal();
@@ -1097,13 +1097,15 @@ function renderAmigos(){
 function openHandleModal(){ if(document.getElementById('hmodal'))return; const first=!myHandle;
   const m=document.createElement('div'); m.className='bmodal on'; m.id='hmodal'; document.body.appendChild(m);
   m.innerHTML='<div class="bm-box"><div class="bm-head"><h3>'+(first?'Escolha seu @usuário':'Seu @usuário')+'</h3><button class="bm-x" id="bx">✕</button></div>'
-    +(first?'<p class="bm-note">É assim que seus amigos te encontram — sem expor seu e-mail. 3–20 caracteres: letras, números ou _.</p>':'')
+    +(first?'<p class="bm-note">É assim que seus amigos te encontram. Pode ter de 3 a 20 caracteres (letras, números ou _).</p>':'')
     +'<div class="hrow"><span class="at">@</span><input id="hinput2" maxlength="20" placeholder="seunome" value="'+esc(myHandle||'')+'" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div><div class="hmsg" id="hmsg2"></div>'
     +'<div class="bm-foot"><button class="btn ghost" id="hc">Cancelar</button><button class="btn primary" id="hs">Salvar</button></div></div>';
   const close=()=>m.remove(); m.querySelector('#bx').onclick=close; m.querySelector('#hc').onclick=close; m.onclick=e=>{ if(e.target===m)close(); };
   const inp=m.querySelector('#hinput2'), msg=m.querySelector('#hmsg2'), save=m.querySelector('#hs');
   inp.addEventListener('input',()=>{ const h=normalizeHandle(inp.value); msg.textContent=(inp.value&&!h)?'3–20 caracteres: letras, números ou _':''; });
-  save.onclick=async()=>{ save.disabled=true; msg.textContent=''; try{ await claimHandle(inp.value); close(); toast('@'+myHandle+' salvo'); renderAmigos(); }catch(e){ msg.textContent=e.message||'Falha'; save.disabled=false; } };
+  save.onclick=async()=>{ save.disabled=true; const lbl=save.textContent; save.textContent='Salvando…'; msg.textContent='';
+    try{ await claimHandle(inp.value); close(); toast('@'+myHandle+' salvo'); renderAmigos(); }
+    catch(e){ console.error('claimHandle',e); const em=(e&&(e.message||e.code))||'Falha ao salvar'; msg.textContent=em; toast('Não salvou: '+em); save.disabled=false; save.textContent=lbl; } };
   inp.onkeydown=e=>{ if(e.key==='Enter')save.click(); };
   setTimeout(()=>inp.focus(),80); }
 function openPrivacyModal(){ const favs=SETS.filter(s=>favorites.has(s.id)&&!s.custom);
