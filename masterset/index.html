@@ -1008,12 +1008,16 @@ async function syncProfileNow(){ if(!myHandle||!user)return; if(!STATIC_SETS.len
 
 async function claimHandle(raw){ const h=normalizeHandle(raw);
   if(!h)throw new Error('O @usuário precisa ter 3–20 caracteres (letras, números ou _).');
-  const uref=db.collection('usernames').doc(h); const snap=await uref.get();
-  if(snap.exists && snap.data().uid!==user.uid)throw new Error('Esse @usuário já está em uso.');
-  await uref.set({uid:user.uid,handle:h,name:user.displayName||'',photo:user.photoURL||''},{merge:true});
-  if(myHandle && myHandle!==h){ try{ await db.collection('usernames').doc(myHandle).delete(); }catch(e){} }
-  myHandle=h; try{ await ref().set({handle:h},{merge:true}); }catch(e){}
-  await syncProfileNow(); return h; }
+  if(h===myHandle)return h;
+  // grava DIRETO (sem get() — no mobile o get() podia ficar pendente p/ sempre). A
+  // unicidade é garantida pelas regras: create só se não existe; update só do dono.
+  const uref=db.collection('usernames').doc(h);
+  try{ await uref.set({uid:user.uid,handle:h,name:user.displayName||'',photo:user.photoURL||''},{merge:true}); }
+  catch(e){ const s=((e&&(e.code||e.message))||'')+''; if(/permission|insufficient/i.test(s))throw new Error('Esse @usuário já está em uso. Tente outro.'); throw e; }
+  const prev=myHandle; myHandle=h;
+  try{ await ref().set({handle:h},{merge:true}); }catch(e){ myHandle=prev; throw e; }
+  if(prev && prev!==h){ try{ await db.collection('usernames').doc(prev).delete(); }catch(e){} }
+  scheduleSyncProfile(); return h; }
 async function findByHandle(h){ const snap=await db.collection('usernames').doc(h).get(); return snap.exists?Object.assign({},snap.data()):null; }
 
 function startSocial(){ stopSocial(); const u=user.uid; const re=()=>{ if(view.name==='amigos' && !isTypingInApp())renderAmigos(); };
@@ -1104,7 +1108,8 @@ function openHandleModal(){ if(document.getElementById('hmodal'))return; const f
   const inp=m.querySelector('#hinput2'), msg=m.querySelector('#hmsg2'), save=m.querySelector('#hs');
   inp.addEventListener('input',()=>{ const h=normalizeHandle(inp.value); msg.textContent=(inp.value&&!h)?'3–20 caracteres: letras, números ou _':''; });
   save.onclick=async()=>{ save.disabled=true; const lbl=save.textContent; save.textContent='Salvando…'; msg.textContent='';
-    try{ await claimHandle(inp.value); close(); toast('@'+myHandle+' salvo'); renderAmigos(); }
+    const timeout=new Promise((_,rej)=>setTimeout(()=>rej(new Error('Sem resposta do servidor. Confira a conexão e tente de novo.')),12000));
+    try{ await Promise.race([claimHandle(inp.value),timeout]); close(); toast('@'+myHandle+' salvo'); renderAmigos(); }
     catch(e){ console.error('claimHandle',e); const em=(e&&(e.message||e.code))||'Falha ao salvar'; msg.textContent=em; toast('Não salvou: '+em); save.disabled=false; save.textContent=lbl; } };
   inp.onkeydown=e=>{ if(e.key==='Enter')save.click(); };
   setTimeout(()=>inp.focus(),80); }
