@@ -468,6 +468,7 @@ button{font-family:inherit}
 .vchip{font-size:.62rem;font-weight:700;border-radius:6px;padding:2px 6px;border:1px solid var(--line2)}
 .vchip.on{background:var(--green);color:#06210f;border-color:transparent}
 .vchip.off{color:var(--dim);text-decoration:line-through;opacity:.7}
+.ambadge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:99px;background:var(--accent);color:#fff;font-size:.68rem;font-weight:800;vertical-align:middle}
 .botnav button{position:relative}
 .navbadge{position:absolute;top:2px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--accent);color:#fff;font-size:.62rem;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1}
 @media(max-width:899px){ .botnav{display:flex} body{padding-bottom:80px} .scrollfab{bottom:calc(84px + env(safe-area-inset-bottom,0px))} }
@@ -639,6 +640,7 @@ function renderUserbox(){
     +'<div class="acctwrap"><button class="acctbtn" id="acctbtn">'+av+'<span class="nm">'+first+'</span><span class="cv">▾</span></button>'
     +'<div class="acctmenu" id="acctmenu" hidden><div class="am-head">'+av+'<div><div class="am-nm">'+esc(user.displayName||first)+'</div><div class="am-em">'+esc(user.email||'')+'</div></div></div>'
     +'<button class="am-item" id="profilebtn">👤 Meu perfil</button>'
+    +'<button class="am-item" id="amigosbtn">👥 Amigos'+(reqIn.length?' <span class="ambadge">'+reqIn.length+'</span>':'')+'</button>'
     +(isAdmin()?'<button class="am-item" id="adminbtn">📊 Painel de uso</button>':'')
     +'<button class="am-item danger" id="logout">⎋ Sair</button></div></div>';
   document.getElementById('themebtn').onclick=()=>setTheme(theme==='light'?'dark':'light');
@@ -647,6 +649,7 @@ function renderUserbox(){
   document.getElementById('acctbtn').onclick=e=>{ e.stopPropagation(); am.hidden=!am.hidden; if(!am.hidden){ const close=()=>{am.hidden=true;document.removeEventListener('click',close);}; setTimeout(()=>document.addEventListener('click',close),0); } };
   document.getElementById('logout').onclick=()=>auth.signOut();
   { const pb=document.getElementById('profilebtn'); if(pb)pb.onclick=()=>{ am.hidden=true; pfScroll=0; go({name:'profile'}); }; }
+  { const fa=document.getElementById('amigosbtn'); if(fa)fa.onclick=()=>{ am.hidden=true; go({name:'amigos'}); }; }
   if(isAdmin()){ const ab=document.getElementById('adminbtn'); if(ab)ab.onclick=()=>{ am.hidden=true; window.open('admin.html','_blank'); }; }
   buildNav();
 }
@@ -1026,7 +1029,8 @@ function startSocial(){ stopSocial(); const u=user.uid; const re=()=>{ if(view.n
   unsubReqOut=db.collection('friendRequests').where('from','==',u).onSnapshot(s=>{ reqOut=s.docs.map(d=>Object.assign({id:d.id},d.data())); re(); },()=>{}); }
 function stopSocial(){ [unsubFriends,unsubReqIn,unsubReqOut].forEach(f=>{ try{ if(f)f(); }catch(e){} }); unsubFriends=unsubReqIn=unsubReqOut=null; }
 function updateBadges(){ const n=reqIn.length;
-  document.querySelectorAll('[data-nav="amigos"]').forEach(b=>{ let d=b.querySelector('.navbadge'); if(n){ if(!d){ d=document.createElement('span'); d.className='navbadge'; b.appendChild(d); } d.textContent=n>9?'9+':String(n); } else if(d)d.remove(); }); }
+  document.querySelectorAll('[data-nav="amigos"]').forEach(b=>{ let d=b.querySelector('.navbadge'); if(n){ if(!d){ d=document.createElement('span'); d.className='navbadge'; b.appendChild(d); } d.textContent=n>9?'9+':String(n); } else if(d)d.remove(); });
+  const ab=document.getElementById('amigosbtn'); if(ab){ let x=ab.querySelector('.ambadge'); if(n){ if(!x){ x=document.createElement('span'); x.className='ambadge'; ab.appendChild(x); } x.textContent=n>9?'9+':String(n); } else if(x)x.remove(); } }
 
 async function sendRequest(uid,handle,name,photo){ if(uid===user.uid)throw new Error('é você'); if(friends.some(f=>f.uid===uid))throw new Error('já é amigo');
   await db.collection('friendRequests').doc(user.uid+'__'+uid).set({ from:user.uid,to:uid, fromHandle:myHandle,fromName:user.displayName||'',fromPhoto:user.photoURL||'', toHandle:handle,toName:name||'',toPhoto:photo||'', createdAt:firebase.firestore.FieldValue.serverTimestamp() }); }
