@@ -1265,7 +1265,7 @@ async function renderFriendSet(fuid,sid){
 // Painel de uso (admin): vive em admin.html, página separada, pra não rodar o get() da coleção inteira junto da persistência (era o que disparava o assert "Unexpected state").
 
 // ---------- arte continuada ----------
-async function loadArt(){ if(artData)return artData; try{ artData=await(await fetch('connecting_art.json?v=2')).json(); }catch(e){ artData=[]; } return artData; }
+async function loadArt(){ if(artData)return artData; try{ artData=await(await fetch('connecting_art.json?v=3')).json(); }catch(e){ artData=[]; } return artData; }
 async function toggleArt(gid,cid){ if(!artOwned[gid])artOwned[gid]=new Set(); const on=artOwned[gid].has(cid); if(on)artOwned[gid].delete(cid); else artOwned[gid].add(cid);
   try{ await ref().update({['artOwned.'+gid]: on?firebase.firestore.FieldValue.arrayRemove(cid):firebase.firestore.FieldValue.arrayUnion(cid)}); }
   catch(e){ try{ await ref().set({artOwned:{[gid]:[...artOwned[gid]]}},{merge:true}); }catch(_){}} }
