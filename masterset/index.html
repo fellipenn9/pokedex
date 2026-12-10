@@ -496,6 +496,27 @@ button{font-family:inherit}
 .binder-pocket.miss img{filter:grayscale(1) brightness(.5)}
 .bp-x{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;background:rgba(0,0,0,.72);color:#fff;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:99px}
 .binder-legend{text-align:center;color:var(--dim);font-size:.78rem;margin-bottom:12px}
+/* fichário 3x3 montado à mão */
+.binder-cta{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:13px 15px;margin-bottom:4px}
+.binder-cta>div{flex:1;min-width:0}.binder-cta b{display:block;font-size:.95rem}.binder-cta span{color:var(--dim);font-size:.8rem}
+.binder-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px;flex-wrap:wrap}.binder-hd h2{margin:0}
+.binder-nav{display:flex;align-items:center;gap:10px}
+.binder-nav .bpg{font-weight:700;font-size:.9rem;min-width:116px;text-align:center}
+.bnav{width:40px;height:40px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);color:var(--text);font-size:1.2rem;cursor:pointer}
+.bnav:disabled{opacity:.4;cursor:default}
+.binder3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:520px;margin:0 auto 18px;background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.b3pocket{position:relative;aspect-ratio:.72;border-radius:9px;border:1.5px dashed var(--line2);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden}
+.b3pocket.filled{border-style:solid}
+.b3pocket.aim{border-color:var(--accent)}
+.b3pocket img{width:100%;height:100%;object-fit:cover;display:block}
+.b3plus{color:var(--dim);font-size:1.6rem;opacity:.5}
+.tray-hd{font-size:.85rem;color:var(--dim);font-weight:600;margin-bottom:8px}
+.tray{display:flex;gap:9px;overflow-x:auto;padding-bottom:8px}
+.tcard{position:relative;flex:0 0 auto;width:96px;cursor:pointer;border-radius:8px;overflow:hidden;border:2px solid transparent}
+.tcard.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,77,109,.3)}
+.tcard img{width:100%;aspect-ratio:.72;object-fit:cover;display:block;background:var(--surface)}
+.tc-cap{font-size:.66rem;color:var(--dim);text-align:center;padding:3px 2px}
+.bp-falta{position:absolute;top:5px;left:5px;z-index:2;background:rgba(0,0,0,.66);color:#fff;font-size:.6rem;font-weight:800;padding:1px 6px;border-radius:99px}
 .botnav button{position:relative}
 .navbadge{position:absolute;top:2px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--accent);color:#fff;font-size:.62rem;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1}
 @media(max-width:899px){ .botnav{display:flex} body{padding-bottom:80px} .scrollfab{bottom:calc(84px + env(safe-area-inset-bottom,0px))} }
@@ -584,6 +605,9 @@ const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','de
 let user=null, SETS=[], STATIC_SETS=[], userColls=[], customMeta={}, byId={}, favorites=new Set(), owned={}, values={}, view={name:'dash'}, setDataCache={}, SERIES_BG={}, profileMeta={};
 // ---- arte continuada (conjuntos de cartas cuja ilustração se conecta) ----
 let artOwned={}, artData=null;
+// ---- fichário (binder 3x3) montado à mão: slot -> cardId ----
+let binderLayout={}, binderPg=0, binderSel=null; const BINDER_PAGES=12;
+function isArtOwned(cid){ for(const g in artOwned){ if(artOwned[g]&&artOwned[g].has(cid))return true; } return false; }
 // ---- social (Amigos): @username, amigos e pedidos ----
 let myHandle=null, myOpen=new Set(), friends=[], reqIn=[], reqOut=[];
 let unsubFriends=null, unsubReqIn=null, unsubReqOut=null, friendCache={}, syncTimer=null;
@@ -664,6 +688,7 @@ auth.onAuthStateChanged(async(u)=>{
     owned={}; const ms=d.masterSets||{}; for(const sid in ms)owned[sid]=new Set(ms[sid]||[]);
     values=d.masterValues||{};
     artOwned={}; const ao=d.artOwned||{}; for(const g in ao)artOwned[g]=new Set(ao[g]||[]); // arte continuada: cartas que tenho
+    binderLayout=(d.binderLayout&&typeof d.binderLayout==='object')?d.binderLayout:{}; // fichário montado à mão
     profileMeta={firstSeen:d.firstSeen,visits:+d.visits||0,bio:d.bio||''}; // alimenta a tela de perfil
     userColls=Array.isArray(d.userCollections)?d.userCollections:[]; customMeta=(d.customMeta&&typeof d.customMeta==='object')?d.customMeta:{}; rebuildSets();
     myHandle=d.handle||null; myOpen=new Set(Array.isArray(d.openColls)?d.openColls:[]);
@@ -703,7 +728,7 @@ function renderUserbox(){
 // ---------- casca de app: barra inferior (mobile) + menu lateral ----------
 function ic(p){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>'; }
 function avInnerHTML(){ return user&&user.photoURL ? '<img src="'+esc(user.photoURL)+'" referrerpolicy="no-referrer" alt="" onerror="this.remove()">' : esc((((user&&(user.displayName||user.email))||'?')[0]||'?').toUpperCase()); }
-function setNavActive(){ const bn=document.getElementById('botnav'); if(!bn)return; const fam={friend:'amigos',friendset:'amigos'}; const act=fam[view.name]||view.name; bn.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on', b.dataset.nav===act)); }
+function setNavActive(){ const bn=document.getElementById('botnav'); if(!bn)return; const fam={friend:'amigos',friendset:'amigos',binder:'dash'}; const act=fam[view.name]||view.name; bn.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('on', b.dataset.nav===act)); }
 function openDrawer(){ const dr=document.getElementById('drawer'),sc=document.getElementById('scrim'); if(!dr||!sc)return; dr.hidden=false; sc.hidden=false; requestAnimationFrame(()=>{ dr.classList.add('open'); sc.classList.add('open'); }); }
 function closeDrawer(){ const dr=document.getElementById('drawer'),sc=document.getElementById('scrim'); if(!dr||!sc)return; dr.classList.remove('open'); sc.classList.remove('open'); setTimeout(()=>{ if(dr&&!dr.classList.contains('open')){ dr.hidden=true; sc.hidden=true; } },230); }
 function buildNav(){
@@ -941,7 +966,7 @@ function openBuilder(){
   draw();
 }
 
-async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); else if(view.name==='profile')renderProfile(); else if(view.name==='amigos')renderAmigos(); else if(view.name==='friend')renderFriend(view.fuid); else if(view.name==='friendset')renderFriendSet(view.fuid,view.sid); setNavActive(); }
+async function render(){ await loadSetsIndex(); if(!user){ renderLogin(); return; } if(view.name==='dash')renderDash(); else if(view.name==='browse')renderBrowse(); else if(view.name==='set')renderSet(view.sid); else if(view.name==='profile')renderProfile(); else if(view.name==='amigos')renderAmigos(); else if(view.name==='friend')renderFriend(view.fuid); else if(view.name==='friendset')renderFriendSet(view.fuid,view.sid); else if(view.name==='binder')renderBinder(); setNavActive(); }
 function go(v){ view=v; render(); window.scrollTo(0,0); }
 
 // ---------- perfil ----------
@@ -1252,12 +1277,15 @@ function artGroupHTML(g){ const have=artOwned[g.id]||new Set(); const n=g.cards.
     +(c.img?'<img src="'+c.img+'" alt="">':'<div class="noimg"></div>')+'<div class="ag-tag">'+(has?'✓ tenho':'+ falta')+'</div>'
     +'<div class="ag-cap">'+esc(c.name)+' · '+esc(c.number)+'</div></div>'; }).join('')+'</div>';
   if(g.note)h+='<div class="ag-note">'+esc(g.note)+'</div>';
-  h+='<div class="ag-actions"><button class="btn ghost sm" data-binder="'+esc(g.id)+'">📖 Ver no binder</button></div></div>';
+  h+='<div class="ag-actions"><button class="btn ghost sm" data-binder="'+esc(g.id)+'">👁 Ver a cena conectada</button></div></div>';
   return h; }
 async function fillArt(){ const wrap=document.getElementById('artwrap'); if(!wrap)return;
   const groups=await loadArt();
   if(!groups.length){ wrap.innerHTML='<div class="empty">Ainda não há conjuntos de arte continuada.<br>Me mande cartas (nome + edição + número) que eu mapeio aqui.</div>'; return; }
-  wrap.innerHTML=groups.map(artGroupHTML).join('');
+  const total=groups.reduce((a,g)=>a+g.cards.length,0);
+  wrap.innerHTML='<div class="binder-cta"><div><b>📖 Meu fichário</b><span>Monte seu álbum 3×3 (12 páginas) com todas as '+total+' cartas — você posiciona onde quiser.</span></div><button class="btn primary" id="openbinder">Abrir fichário</button></div>'
+    +groups.map(artGroupHTML).join('');
+  document.getElementById('openbinder').onclick=()=>go({name:'binder'});
   wrap.querySelectorAll('.agcard').forEach(el=>el.onclick=()=>{ toggleArt(el.dataset.g,el.dataset.c); fillArt(); });
   wrap.querySelectorAll('[data-binder]').forEach(el=>el.onclick=()=>openBinder(el.dataset.binder)); }
 function openBinder(gid){ const g=(artData||[]).find(x=>x.id===gid); if(!g)return; const have=artOwned[g.id]||new Set();
@@ -1268,6 +1296,37 @@ function openBinder(gid){ const g=(artData||[]).find(x=>x.id===gid); if(!g)retur
     +'<div class="binder-legend">'+g.cards.map(c=>esc(c.name)+' '+esc(c.number)).join('  ·  ')+'</div>'
     +'<div class="bm-foot"><button class="btn primary" id="bok">Fechar</button></div></div>';
   const close=()=>m.remove(); m.querySelector('#bx').onclick=close; m.querySelector('#bok').onclick=close; m.onclick=e=>{ if(e.target===m)close(); }; }
+
+// fichário montado à mão (3x3, 12 páginas): todas as cartas cadastradas ficam disponíveis,
+// tenha ou não; toque numa carta da bandeja e depois num bolso para posicionar.
+function binderCardLookup(){ const m={}; (artData||[]).forEach(g=>g.cards.forEach(c=>{ if(!m[c.id])m[c.id]=c; })); return m; }
+async function saveBinder(){ try{ await ref().update({binderLayout:binderLayout}); }catch(e){ try{ await ref().set({binderLayout:binderLayout},{merge:true}); }catch(_){}} }
+async function renderBinder(){
+  setBg(bgDash()); setArt('');
+  await loadArt();
+  const look=binderCardLookup();
+  const placed=new Set(Object.values(binderLayout));
+  const allCards=[]; const seen={}; (artData||[]).forEach(g=>g.cards.forEach(c=>{ if(!seen[c.id]){ seen[c.id]=1; allCards.push(c); } }));
+  const tray=allCards.filter(c=>!placed.has(c.id));
+  const start=binderPg*9;
+  const falta=cid=>isArtOwned(cid)?'':'<span class="bp-falta">falta</span>';
+  let html='<button class="backbtn" id="bkback">‹ Arte Continuada</button>';
+  html+='<div class="binder-hd"><h2>📖 Fichário</h2><div class="binder-nav"><button class="bnav" id="bprev"'+(binderPg<=0?' disabled':'')+'>‹</button><span class="bpg">Página '+(binderPg+1)+' / '+BINDER_PAGES+'</span><button class="bnav" id="bnext"'+(binderPg>=BINDER_PAGES-1?' disabled':'')+'>›</button></div></div>';
+  html+='<div class="binder3">';
+  for(let i=0;i<9;i++){ const slot=start+i; const cid=binderLayout[slot]; const c=cid?look[cid]:null;
+    html+='<div class="b3pocket'+(c?' filled':'')+(binderSel?' aim':'')+'" data-slot="'+slot+'">'+(c?('<img src="'+(c.img||'')+'" alt="">'+falta(cid)):'<span class="b3plus">+</span>')+'</div>'; }
+  html+='</div>';
+  html+='<div class="tray-hd">'+(binderSel?'Toque num bolso para colocar — ou numa carta para trocar':(tray.length? (tray.length+' carta(s) para posicionar'):'Todas as cartas já estão no fichário'))+'</div>';
+  html+='<div class="tray">'+tray.map(c=>'<div class="tcard'+(binderSel===c.id?' sel':'')+'" data-card="'+esc(c.id)+'"><img src="'+(c.img||'')+'" alt="">'+falta(c.id)+'<div class="tc-cap">'+esc(c.number)+'</div></div>').join('')+'</div>';
+  app.innerHTML=html;
+  document.getElementById('bkback').onclick=()=>{ binderSel=null; dashTab='arte'; go({name:'dash'}); };
+  const prev=document.getElementById('bprev'), next=document.getElementById('bnext');
+  prev.onclick=()=>{ if(binderPg>0){ binderPg--; renderBinder(); } };
+  next.onclick=()=>{ if(binderPg<BINDER_PAGES-1){ binderPg++; renderBinder(); } };
+  app.querySelectorAll('.tcard').forEach(el=>el.onclick=()=>{ binderSel=(binderSel===el.dataset.card)?null:el.dataset.card; renderBinder(); });
+  app.querySelectorAll('.b3pocket').forEach(el=>el.onclick=()=>{ const slot=el.dataset.slot, cur=binderLayout[slot];
+    if(binderSel){ for(const s in binderLayout){ if(binderLayout[s]===binderSel) delete binderLayout[s]; } binderLayout[slot]=binderSel; binderSel=null; saveBinder(); renderBinder(); }
+    else if(cur){ delete binderLayout[slot]; saveBinder(); renderBinder(); } }); }
 
 // ---------- dashboard ----------
 let dashTab='edicoes';
