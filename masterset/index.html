@@ -469,6 +469,33 @@ button{font-family:inherit}
 .vchip.on{background:var(--green);color:#06210f;border-color:transparent}
 .vchip.off{color:var(--dim);text-decoration:line-through;opacity:.7}
 .ambadge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:99px;background:var(--accent);color:#fff;font-size:.68rem;font-weight:800;vertical-align:middle}
+/* ---- Arte Continuada ---- */
+.artwrap{display:flex;flex-direction:column;gap:16px;margin-top:4px}
+.artgroup{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.artgroup.done{border-color:var(--green)}
+.ag-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ag-ht{flex:1;min-width:0}.ag-title{font-weight:800;font-size:1rem}.ag-sub{color:var(--dim);font-size:.8rem}
+.ag-prog{flex:0 0 auto;font-weight:800;font-size:.85rem;background:var(--surface2);border:1px solid var(--line2);border-radius:99px;padding:3px 12px}
+.ag-prog.ok{background:var(--green);color:#06210f;border-color:transparent}
+.ag-row{display:flex;gap:10px;flex-wrap:wrap}
+.agcard{position:relative;flex:0 0 auto;width:140px;cursor:pointer;border-radius:10px;overflow:hidden;border:2px solid transparent;transition:transform .08s}
+.agcard img,.agcard .noimg{width:100%;aspect-ratio:.72;object-fit:cover;display:block;background:var(--surface2)}
+.agcard.miss img{filter:grayscale(1) brightness(.72)}
+.agcard.have{border-color:var(--green)}
+.agcard:active{transform:scale(.97)}
+.ag-tag{position:absolute;top:6px;left:6px;font-size:.66rem;font-weight:800;padding:2px 7px;border-radius:99px}
+.agcard.have .ag-tag{background:var(--green);color:#06210f}
+.agcard.miss .ag-tag{background:rgba(0,0,0,.6);color:#fff}
+.ag-cap{font-size:.72rem;color:var(--dim);padding:5px 2px 2px;text-align:center}
+.ag-note{color:var(--dim);font-size:.83rem;margin-top:10px;line-height:1.4}
+.ag-actions{margin-top:10px}
+.binder-box{max-width:min(94vw,560px)}
+.binder-page{display:flex;gap:0;justify-content:center;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0}
+.binder-pocket{position:relative;flex:0 1 auto;width:170px;max-width:46%;border:1px solid rgba(128,128,128,.25);box-shadow:inset 0 0 0 3px rgba(128,128,128,.08)}
+.binder-pocket img{width:100%;display:block;aspect-ratio:.72;object-fit:cover}
+.binder-pocket.miss img{filter:grayscale(1) brightness(.5)}
+.bp-x{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;background:rgba(0,0,0,.72);color:#fff;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:99px}
+.binder-legend{text-align:center;color:var(--dim);font-size:.78rem;margin-bottom:12px}
 .botnav button{position:relative}
 .navbadge{position:absolute;top:2px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--accent);color:#fff;font-size:.62rem;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1}
 @media(max-width:899px){ .botnav{display:flex} body{padding-bottom:80px} .scrollfab{bottom:calc(84px + env(safe-area-inset-bottom,0px))} }
@@ -555,6 +582,8 @@ const VF_ORDER=[['normal','Normal'],['holofoil','Holo'],['reverseHolofoil','Reve
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
 let user=null, SETS=[], STATIC_SETS=[], userColls=[], customMeta={}, byId={}, favorites=new Set(), owned={}, values={}, view={name:'dash'}, setDataCache={}, SERIES_BG={}, profileMeta={};
+// ---- arte continuada (conjuntos de cartas cuja ilustração se conecta) ----
+let artOwned={}, artData=null;
 // ---- social (Amigos): @username, amigos e pedidos ----
 let myHandle=null, myOpen=new Set(), friends=[], reqIn=[], reqOut=[];
 let unsubFriends=null, unsubReqIn=null, unsubReqOut=null, friendCache={}, syncTimer=null;
@@ -634,6 +663,7 @@ auth.onAuthStateChanged(async(u)=>{
     favorites=new Set(d.masterFavorites||[]);
     owned={}; const ms=d.masterSets||{}; for(const sid in ms)owned[sid]=new Set(ms[sid]||[]);
     values=d.masterValues||{};
+    artOwned={}; const ao=d.artOwned||{}; for(const g in ao)artOwned[g]=new Set(ao[g]||[]); // arte continuada: cartas que tenho
     profileMeta={firstSeen:d.firstSeen,visits:+d.visits||0,bio:d.bio||''}; // alimenta a tela de perfil
     userColls=Array.isArray(d.userCollections)?d.userCollections:[]; customMeta=(d.customMeta&&typeof d.customMeta==='object')?d.customMeta:{}; rebuildSets();
     myHandle=d.handle||null; myOpen=new Set(Array.isArray(d.openColls)?d.openColls:[]);
@@ -1209,6 +1239,36 @@ async function renderFriendSet(fuid,sid){
 
 // Painel de uso (admin): vive em admin.html, página separada, pra não rodar o get() da coleção inteira junto da persistência (era o que disparava o assert "Unexpected state").
 
+// ---------- arte continuada ----------
+async function loadArt(){ if(artData)return artData; try{ artData=await(await fetch('connecting_art.json?v=2')).json(); }catch(e){ artData=[]; } return artData; }
+async function toggleArt(gid,cid){ if(!artOwned[gid])artOwned[gid]=new Set(); const on=artOwned[gid].has(cid); if(on)artOwned[gid].delete(cid); else artOwned[gid].add(cid);
+  try{ await ref().update({['artOwned.'+gid]: on?firebase.firestore.FieldValue.arrayRemove(cid):firebase.firestore.FieldValue.arrayUnion(cid)}); }
+  catch(e){ try{ await ref().set({artOwned:{[gid]:[...artOwned[gid]]}},{merge:true}); }catch(_){}} }
+function artGroupHTML(g){ const have=artOwned[g.id]||new Set(); const n=g.cards.length, got=g.cards.filter(c=>have.has(c.id)).length, done=n>0&&got===n;
+  let h='<div class="artgroup'+(done?' done':'')+'">';
+  h+='<div class="ag-head"><div class="ag-ht"><div class="ag-title">'+esc(g.title)+'</div><div class="ag-sub">'+esc([g.setName,g.artist].filter(Boolean).join(' · '))+'</div></div>'
+    +'<div class="ag-prog'+(done?' ok':'')+'">'+got+'/'+n+'</div></div>';
+  h+='<div class="ag-row">'+g.cards.map(c=>{ const has=have.has(c.id); return '<div class="agcard'+(has?' have':' miss')+'" data-g="'+esc(g.id)+'" data-c="'+esc(c.id)+'" title="Clique para marcar tenho/falta">'
+    +(c.img?'<img src="'+c.img+'" alt="">':'<div class="noimg"></div>')+'<div class="ag-tag">'+(has?'✓ tenho':'+ falta')+'</div>'
+    +'<div class="ag-cap">'+esc(c.name)+' · '+esc(c.number)+'</div></div>'; }).join('')+'</div>';
+  if(g.note)h+='<div class="ag-note">'+esc(g.note)+'</div>';
+  h+='<div class="ag-actions"><button class="btn ghost sm" data-binder="'+esc(g.id)+'">📖 Ver no binder</button></div></div>';
+  return h; }
+async function fillArt(){ const wrap=document.getElementById('artwrap'); if(!wrap)return;
+  const groups=await loadArt();
+  if(!groups.length){ wrap.innerHTML='<div class="empty">Ainda não há conjuntos de arte continuada.<br>Me mande cartas (nome + edição + número) que eu mapeio aqui.</div>'; return; }
+  wrap.innerHTML=groups.map(artGroupHTML).join('');
+  wrap.querySelectorAll('.agcard').forEach(el=>el.onclick=()=>{ toggleArt(el.dataset.g,el.dataset.c); fillArt(); });
+  wrap.querySelectorAll('[data-binder]').forEach(el=>el.onclick=()=>openBinder(el.dataset.binder)); }
+function openBinder(gid){ const g=(artData||[]).find(x=>x.id===gid); if(!g)return; const have=artOwned[g.id]||new Set();
+  const m=document.createElement('div'); m.className='bmodal on'; document.body.appendChild(m);
+  m.innerHTML='<div class="bm-box binder-box"><div class="bm-head"><h3>📖 '+esc(g.title)+'</h3><button class="bm-x" id="bx">✕</button></div>'
+    +'<p class="bm-note">Lado a lado no fichário a arte forma uma cena só. As que faltam ficam em cinza — assim você vê o quadro completo e o que buscar.</p>'
+    +'<div class="binder-page">'+g.cards.map(c=>'<div class="binder-pocket'+(have.has(c.id)?'':' miss')+'">'+(c.img?'<img src="'+c.img+'" alt="">':'')+(have.has(c.id)?'':'<span class="bp-x">falta</span>')+'</div>').join('')+'</div>'
+    +'<div class="binder-legend">'+g.cards.map(c=>esc(c.name)+' '+esc(c.number)).join('  ·  ')+'</div>'
+    +'<div class="bm-foot"><button class="btn primary" id="bok">Fechar</button></div></div>';
+  const close=()=>m.remove(); m.querySelector('#bx').onclick=close; m.querySelector('#bok').onclick=close; m.onclick=e=>{ if(e.target===m)close(); }; }
+
 // ---------- dashboard ----------
 let dashTab='edicoes';
 let generating=false; // uma coleção personalizada sendo gerada em 2º plano
@@ -1229,7 +1289,16 @@ function renderDash(){
   // abas: Edições (padrão) × Promos × Personalizadas
   html+='<div class="dtabs"><button class="dtab'+(dashTab==='edicoes'?' on':'')+'" data-tab="edicoes">Edições <span class="n">'+edFavs.length+'</span></button>'
     +'<button class="dtab promo'+(dashTab==='promos'?' on':'')+'" data-tab="promos">★ Promos <span class="n">'+promoFavs.length+'</span></button>'
-    +'<button class="dtab custom'+(dashTab==='personalizadas'?' on':'')+'" data-tab="personalizadas">✦ Personalizadas <span class="n">'+customFavs.length+'</span></button></div>';
+    +'<button class="dtab custom'+(dashTab==='personalizadas'?' on':'')+'" data-tab="personalizadas">✦ Personalizadas <span class="n">'+customFavs.length+'</span></button>'
+    +'<button class="dtab art'+(dashTab==='arte'?' on':'')+'" data-tab="arte">🎨 Arte Continuada'+(artData?' <span class="n">'+artData.length+'</span>':'')+'</button></div>';
+  if(dashTab==='arte'){
+    html+='<div id="artwrap" class="artwrap"><div class="empty">Carregando…</div></div>';
+    app.innerHTML=html;
+    document.getElementById('add').onclick=()=>go({name:'browse'}); { const _cb=document.getElementById('create'); if(_cb)_cb.onclick=openBuilder; }
+    app.querySelectorAll('.dtab').forEach(el=>el.onclick=()=>{ dashTab=el.dataset.tab; renderDash(); });
+    fillArt();
+    return;
+  }
   const list=dashTab==='personalizadas'?customFavs:dashTab==='promos'?promoFavs:edFavs;
   if(!list.length){ html+='<div class="empty">'+(dashTab==='personalizadas'?'Nenhuma coleção personalizada favoritada.<br>Toque em <b>+ Adicionar</b> e use o filtro <b>✦ Personalizadas</b>.':dashTab==='promos'?'Nenhuma coleção de Promos favoritada.<br>Toque em <b>+ Adicionar</b> e use o filtro <b>★ Promos</b>.':'Nenhuma coleção de edição favoritada ainda.')+'</div>'; }
   else{
