@@ -611,12 +611,19 @@ const ACH=[ {min:100,img:'icons/insignias/jogo%20(1).png',label:'Coleção 100% 
 function achFor(pct){ for(const a of ACH){ if(pct>=a.min)return a; } return null; }
 function symMini(s){ if(s&&s.custom) return '<div class="symtile cust">'+iconFor(s)+'</div>'; return '<div class="symtile">'+(s&&s.sym64?'<img src="'+s.sym64+'">':'<span class="ph">'+esc((nameOf(s)||'?')[0])+'</span>')+'</div>'; }
 const lsKey=()=>'ms_'+(user?user.uid:'anon');
-function cacheLocal(){ try{ localStorage.setItem(lsKey(),JSON.stringify({fav:[...favorites],owned:Object.fromEntries(Object.entries(owned).map(([k,v])=>[k,[...v]])),values,uc:userColls,cm:customMeta})); }catch(e){} }
+// Libera espaço no localStorage: caches de outros usuários/abas antigas e chaves órfãs da
+// persistência multi-abas (agora usamos single-tab). Evita o QuotaExceededError que fazia o
+// cacheLocal falhar calado — deixando o app sempre ler cache velho ao recarregar.
+function pruneLocalStorage(){ try{ const keep=lsKey(); Object.keys(localStorage).forEach(k=>{ if((k.indexOf('ms_')===0&&k!==keep)||k.indexOf('firestore_clients_')===0||k.indexOf('firestore_mutations_')===0||k.indexOf('firestore_targets_')===0){ try{ localStorage.removeItem(k); }catch(_){} } }); }catch(e){} }
+function cacheLocal(){ const payload=JSON.stringify({fav:[...favorites],owned:Object.fromEntries(Object.entries(owned).map(([k,v])=>[k,[...v]])),values,uc:userColls,cm:customMeta});
+  try{ localStorage.setItem(lsKey(),payload); }
+  catch(e){ pruneLocalStorage(); try{ localStorage.setItem(lsKey(),payload); }catch(_){} } }
 function loadLocal(){ try{ const d=JSON.parse(localStorage.getItem(lsKey())); if(d){ favorites=new Set(d.fav||[]); owned={}; for(const k in(d.owned||{}))owned[k]=new Set(d.owned[k]); values=d.values||{}; userColls=Array.isArray(d.uc)?d.uc:[]; customMeta=(d.cm&&typeof d.cm==='object')?d.cm:{}; } }catch(e){} }
 
 auth.onAuthStateChanged(async(u)=>{
   user=u; renderUserbox();
   if(!u){ stopSocial(); myHandle=null; myOpen=new Set(); friends=[]; reqIn=[]; reqOut=[]; friendCache={}; renderLogin(); return; }
+  pruneLocalStorage(); // libera cota órfã (outros usuários + chaves da antiga persistência multi-abas)
   loadLocal(); render();
   const r=db.collection('users').doc(u.uid);
   // escuta a coleção PRIMEIRO (o cache local responde na hora); a gravação de
