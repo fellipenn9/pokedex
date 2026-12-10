@@ -838,7 +838,7 @@ function showCollMenu(anchor,sid){
   const del=menu.querySelector('[data-a="del"]'); if(del)del.onclick=async()=>{ close(); if(confirm('Remover esta coleção personalizada? Isso também apaga o que você marcou nela.')){ await deleteUserColl(sid); toast('Coleção removida'); go({name:'dash'}); } };
 }
 // ícones genéricos disponíveis p/ as coleções personalizadas (objetos, não personagens)
-const COLL_ICONS=['px_star.png','px_gas.png','px_egg.png','px_bone.png','px_rune.png','pokebola.png','pokebolas.png','super-bola.png','bola-ultra.png','bola-mega.png','ovo.png','pokecoin.png','treinador-de-pokemon.png'];
+const COLL_ICONS=['px_star.png','px_gas.png','px_egg.png','px_bone.png','px_rune.png','px_water.png','px_grass.png','px_fire.png','pokebola.png','pokebolas.png','super-bola.png','bola-ultra.png','bola-mega.png','ovo.png','pokecoin.png','treinador-de-pokemon.png'];
 function openEditColl(sid){
   const s=byId[sid]; if(!s)return; const ov=customMeta[sid]||{};
   const m=document.createElement('div'); m.className='bmodal on'; document.body.appendChild(m); let icon=ov.icon||'';
